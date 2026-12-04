@@ -344,12 +344,13 @@ func _join_festival() -> void:
 func _open_kitchen() -> void:
 	var body := "FARMHOUSE KITCHEN\n\nPrepare a meal from ingredients in your backpack. Cooking restores energy immediately.\n\nAVAILABLE RECIPES\n"
 	for recipe in RECIPES:
-		var requirements := []
+		var requirements := ""
 		var ready := true
 		for item in recipe.ingredients:
-			requirements.append("%s × %d" % [item,recipe.ingredients[item]])
+			if requirements != "": requirements += ", "
+			requirements += "%s × %d" % [item,recipe.ingredients[item]]
 			if int(inventory.get(item,0)) < int(recipe.ingredients[item]): ready = false
-		body += ("[READY] " if ready else "[NEED] ") + recipe.name + " — " + ", ".join(requirements) + " — +" + str(recipe.energy) + " energy\n"
+		body += ("[READY] " if ready else "[NEED] ") + recipe.name + " — " + requirements + " — +" + str(recipe.energy) + " energy\n"
 	body += "\nPress V to cook the first available recipe.\nThe farmhouse bed is near the lower part of the room; press E there to rest."
 	_show_panel("Farmhouse Kitchen",body)
 
