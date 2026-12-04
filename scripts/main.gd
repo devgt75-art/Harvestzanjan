@@ -78,6 +78,7 @@ var resource_nodes := [
 	{"kind":"Herb","pos":Vector2(1650,530),"remaining":2}
 ]
 var mine_nodes := [{"ore":"Copper Ore","pos":Vector2(310,330),"remaining":3},{"ore":"Copper Ore","pos":Vector2(850,300),"remaining":3},{"ore":"Coal","pos":Vector2(470,560),"remaining":2},{"ore":"Iron Ore","pos":Vector2(900,600),"remaining":2},{"ore":"Crystal","pos":Vector2(680,700),"remaining":1}]
+var farm_buildings := {"coop":false,"barn":false,"greenhouse":false}
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0,"Darya":0,"Kian":0,"Laleh":0,"Nima":0,"Parisa":0,"Arman":0,"Homa":0,"Saman":0,"Shirin":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
@@ -156,6 +157,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_V:
 			if active_panel == "Farmhouse Kitchen":
 				_cook_meal()
+		KEY_H:
+			_open_development()
+		KEY_9:
+			if active_panel == "Farm Development": _build_farm_structure("coop")
+		KEY_0:
+			if active_panel == "Farm Development": _build_farm_structure("barn")
+		KEY_P:
+			if active_panel == "Farm Development": _build_farm_structure("greenhouse")
 		KEY_R:
 			if active_panel == "Farmhouse":
 				_close_panel()
@@ -229,10 +238,15 @@ func _interact() -> void:
 		_interior_interact()
 		return
 	var target := player_pos + facing * 58.0
-	var doors := [{"id":"farmhouse","pos":Vector2(678,710)},{"id":"store","pos":Vector2(437,410)},{"id":"forge","pos":Vector2(877,410)},{"id":"herbal","pos":Vector2(1302,500)},{"id":"school","pos":Vector2(673,950)},{"id":"workshop","pos":Vector2(1122,1200)},{"id":"hut","pos":Vector2(1635,980)},{"id":"mine","pos":Vector2(1900,260)}]
+	var doors := [{"id":"farmhouse","pos":Vector2(678,710)},{"id":"store","pos":Vector2(437,410)},{"id":"forge","pos":Vector2(877,410)},{"id":"herbal","pos":Vector2(1302,500)},{"id":"school","pos":Vector2(673,950)},{"id":"workshop","pos":Vector2(1122,1200)},{"id":"hut","pos":Vector2(1635,980)},{"id":"mine","pos":Vector2(1900,260)},{"id":"coop","pos":Vector2(1165,770)},{"id":"barn","pos":Vector2(1380,770)},{"id":"greenhouse","pos":Vector2(1165,1050)}]
 	for door in doors:
+		if str(door.id) in farm_buildings and not bool(farm_buildings[str(door.id)]):
+			continue
 		if target.distance_to(door.pos) < 92:
-			_enter_building(str(door.id),door.pos)
+			if str(door.id) in ["coop","barn","greenhouse"]:
+				_open_farm_structure(str(door.id))
+			else:
+				_enter_building(str(door.id),door.pos)
 			return
 	var nearest_npc := -1
 	var best := 99999.0
@@ -472,6 +486,44 @@ func _open_workshop() -> void:
 	var has_materials := int(inventory.get("Wood",0)) >= 5 and int(inventory.get("Stone",0)) >= 3
 	var body := "CRAFTING BENCH\n\nGarden Sprinkler — 5 wood + 3 stone\nAutomatically waters all planted crops at the start of each day.\n\nMaterials: %d wood, %d stone\n%s" % [int(inventory.get("Wood",0)),int(inventory.get("Stone",0)),"Ready to craft. Press C." if has_materials else "Gather more materials."]
 	_show_panel("Farhad's Workshop",body)
+
+func _open_development() -> void:
+	var body := "FARM EXPANSION\n\nBuild structures on your farm. Each structure unlocks a permanent feature.\n\n[9] Chicken Coop — 650 gold, 15 wood, 10 stone\nAdds a second chicken and daily egg production.\n\n[0] Barn — 900 gold, 20 wood, 15 stone\nAdds a second cow and daily milk production.\n\n[P] Greenhouse — 1200 gold, 15 wood, 20 stone, 3 Copper Bars\nCrops inside the greenhouse can grow in any season.\n\nBuilt: Coop %s • Barn %s • Greenhouse %s\n\nPress 9, 0 or P to build." % ["YES" if farm_buildings.coop else "NO","YES" if farm_buildings.barn else "NO","YES" if farm_buildings.greenhouse else "NO"]
+	_show_panel("Farm Development",body)
+
+func _build_farm_structure(kind: String) -> void:
+	if bool(farm_buildings.get(kind,false)):
+		_say("That farm building is already built.")
+		return
+	var costs := {"coop":{"gold":650,"wood":15,"stone":10,"bars":0},"barn":{"gold":900,"wood":20,"stone":15,"bars":0},"greenhouse":{"gold":1200,"wood":15,"stone":20,"bars":3}}
+	var cost: Dictionary = costs[kind]
+	if gold < int(cost.gold) or int(inventory.get("Wood",0)) < int(cost.wood) or int(inventory.get("Stone",0)) < int(cost.stone) or int(inventory.get("Copper Bar",0)) < int(cost.bars):
+		_show_panel("Farm Development","Not enough materials for the %s.\n\nRequired: %d gold, %d wood, %d stone, %d Copper Bars.\n\nCurrent: %d gold, %d wood, %d stone, %d Copper Bars." % [kind.capitalize(),int(cost.gold),int(cost.wood),int(cost.stone),int(cost.bars),gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0)),int(inventory.get("Copper Bar",0))])
+		return
+	gold -= int(cost.gold)
+	inventory["Wood"] = int(inventory.get("Wood",0))-int(cost.wood)
+	inventory["Stone"] = int(inventory.get("Stone",0))-int(cost.stone)
+	inventory["Copper Bar"] = int(inventory.get("Copper Bar",0))-int(cost.bars)
+	farm_buildings[kind] = true
+	if kind == "coop":
+		animal_states.append({"kind":"Chicken","pos":Vector2(1190,835),"fed":false,"ready":true,"building_tag":"coop"})
+	elif kind == "barn":
+		animal_states.append({"kind":"Cow","pos":Vector2(1400,850),"fed":false,"ready":true,"building_tag":"barn"})
+	_say("%s completed! Your farm has expanded." % kind.capitalize())
+	_save_game()
+	queue_redraw()
+	_open_development()
+
+func _open_farm_structure(kind: String) -> void:
+	var title := {"coop":"Chicken Coop","barn":"Dairy Barn","greenhouse":"Greenhouse"}[kind]
+	var body := ""
+	if kind == "coop":
+		body = "Your chickens live here. Feed each chicken by interacting with it, then collect eggs when they are ready.\n\nActive coop capacity: 2 chickens."
+	elif kind == "barn":
+		body = "Your cows live here. Feed each cow and collect fresh milk when it is ready.\n\nActive barn capacity: 2 cows."
+	else:
+		body = "A warm, protected growing space. Crops planted in the greenhouse remain safe through seasonal changes."
+	_show_panel(title,body)
 
 func _craft_sprinkler() -> void:
 	if int(inventory.get("Wood",0)) < 5 or int(inventory.get("Stone",0)) < 3:
@@ -748,7 +800,8 @@ func _end_day() -> void:
 		if p.state == "growing":
 			if int(inventory.get("Garden Sprinkler",0)) > 0:
 				p.watered = true
-			if not CROP_DATA[p.crop].season.has(season_index):
+			var is_greenhouse_crop := bool(farm_buildings.greenhouse) and str(p.get("location","farm")) == "greenhouse"
+			if not is_greenhouse_crop and not CROP_DATA[p.crop].season.has(season_index):
 				p.state = "withered"
 			elif p.watered or weather == "Rainy":
 				p.growth = int(p.growth)+1
@@ -822,6 +875,12 @@ func _draw_world() -> void:
 	_draw_building(Rect2(600,820,170,130),"OLD SCHOOL",Color("#bd8958"))
 	_draw_building(Rect2(1040,1050,190,150),"WORKSHOP",Color("#8b6650"))
 	_draw_building(Rect2(1550,850,170,130),"FISHER HUT",Color("#9b7650"))
+	if farm_buildings.coop:
+		_draw_building(Rect2(1080,620,170,140),"CHICKEN COOP",Color("#bd8958"))
+	if farm_buildings.barn:
+		_draw_building(Rect2(1300,620,190,150),"DAIRY BARN",Color("#9b7650"))
+	if farm_buildings.greenhouse:
+		_draw_greenhouse(Rect2(1080,900,190,145))
 	# shipping crate and farm details
 	if day == 15:
 		_draw_festival_decor()
@@ -899,6 +958,20 @@ func _draw_festival_decor() -> void:
 		var p := Vector2(700+(i%3)*115,1060+(i/3)*35)
 		draw_circle(p,12,Color("#e9c46a"))
 		draw_circle(p+Vector2(0,-7),5,Color("#fff0cf"))
+
+func _draw_greenhouse(r: Rect2) -> void:
+	draw_rect(Rect2(r.position+Vector2(7,9),r.size),Color(0,0,0,0.2))
+	draw_rect(r,Color("#6b8f79"))
+	draw_rect(Rect2(r.position+Vector2(8,12),r.size-Vector2(16,20)),Color("#b9ded0",0.82))
+	for x in range(0,4):
+		var px := r.position.x+22+x*42
+		draw_line(Vector2(px,r.position.y+12),Vector2(px,r.position.y+r.size.y-12),Color("#587e68"),4)
+	for x in range(0,4):
+		var px := r.position.x+28+x*40
+		draw_line(Vector2(px,r.position.y+55),Vector2(px,r.position.y+105),Color("#4c8b4e"),3)
+		draw_circle(Vector2(px,r.position.y+52),8,Color("#e0a05a"))
+	draw_rect(Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-55,38,55),Color("#5a4030"))
+	draw_string(ThemeDB.fallback_font,r.position+Vector2(12,r.size.y+20),"GREENHOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_building(r: Rect2, label: String, wall: Color) -> void:
 	draw_rect(Rect2(r.position.x+8,r.position.y+10,r.size.x,r.size.y),Color(0,0,0,0.20))
@@ -1010,7 +1083,10 @@ func _save_game() -> void:
 	var mine_remaining: Array = []
 	for node in mine_nodes:
 		mine_remaining.append(int(node.remaining))
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining}
+	var animal_save: Array = []
+	for animal in animal_states:
+		animal_save.append({"kind":animal.kind,"pos":[animal.pos.x,animal.pos.y],"fed":animal.fed,"ready":animal.ready,"building_tag":str(animal.get("building_tag",""))})
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining,"farm_buildings":farm_buildings,"animals":animal_save}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -1034,6 +1110,13 @@ func _load_game() -> void:
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
 	tool_level = clampi(int(parsed.get("tool_level",0)),0,3)
+	farm_buildings = parsed.get("farm_buildings",farm_buildings)
+	var saved_animals: Array = parsed.get("animals",[])
+	if not saved_animals.is_empty():
+		animal_states.clear()
+		for animal_data in saved_animals:
+			var animal_pos: Array = animal_data.get("pos",[1390,830])
+			animal_states.append({"kind":str(animal_data.get("kind","Chicken")),"pos":Vector2(float(animal_pos[0]),float(animal_pos[1])),"fed":bool(animal_data.get("fed",false)),"ready":bool(animal_data.get("ready",true)),"building_tag":str(animal_data.get("building_tag",""))})
 	var saved_mine: Array = parsed.get("mine_nodes",[])
 	for i in range(mini(saved_mine.size(),mine_nodes.size())):
 		mine_nodes[i].remaining = int(saved_mine[i])
