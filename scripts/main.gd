@@ -674,29 +674,29 @@ func _draw_interior() -> void:
 		"farmhouse":
 			_draw_interior_prop(Vector2i(0,0),Rect2(470,575,260,165))
 			_draw_interior_prop(Vector2i(1,0),Rect2(500,285,200,125))
-			_draw_interior_prop(Vector2i(4,1),Rect2(155,390,170,145))
+			_draw_interior_prop(Vector2i(0,1),Rect2(155,390,170,145))
 		"store":
 			for x in [125,370,615,860]:
 				_draw_interior_prop(Vector2i(2,0),Rect2(x,285,90,330))
 			_draw_interior_prop(Vector2i(1,0),Rect2(405,610,390,120))
 		"forge":
 			_draw_interior_prop(Vector2i(3,0),Rect2(385,105,430,245))
-			_draw_interior_prop(Vector2i(4,1),Rect2(380,550,440,180))
+			_draw_interior_prop(Vector2i(0,1),Rect2(380,550,440,180))
 		"herbal":
-			_draw_interior_prop(Vector2i(5,1),Rect2(210,210,780,330))
+			_draw_interior_prop(Vector2i(1,1),Rect2(210,210,780,330))
 			_draw_interior_prop(Vector2i(1,0),Rect2(300,570,600,130))
 		"school":
 			draw_rect(Rect2(350,140,500,130),Color("#31513e"))
 			draw_rect(Rect2(365,155,470,100),Color("#4e7656"))
 			for i in range(4):
-				_draw_interior_prop(Vector2i(6,1),Rect2(125+i*235,540,190,170))
+				_draw_interior_prop(Vector2i(2,1),Rect2(125+i*235,540,190,170))
 			_draw_interior_prop(Vector2i(1,0),Rect2(420,300,360,145))
 		"workshop":
 			for i in range(3):
-				_draw_interior_prop(Vector2i(4,1),Rect2(105+i*340,560,270,180))
-			_draw_interior_prop(Vector2i(4,1),Rect2(320,125,560,230))
+				_draw_interior_prop(Vector2i(0,1),Rect2(105+i*340,560,270,180))
+			_draw_interior_prop(Vector2i(0,1),Rect2(320,125,560,230))
 		"hut":
-			_draw_interior_prop(Vector2i(7,1),Rect2(390,520,420,210))
+			_draw_interior_prop(Vector2i(3,1),Rect2(390,520,420,210))
 
 	var labels := {"mine":"OLD MOUNTAIN MINE","farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT","greenhouse":"MEHRGAN GREENHOUSE"}
 	draw_rect(Rect2(370,88,460,34),Color("#382c26",0.82))
@@ -1192,7 +1192,7 @@ func _draw_foreground_details() -> void:
 		var rp: Vector2 = node.pos
 		match str(node.kind):
 			"Stone":
-				_draw_harvest_sprite(Rect2(rp.x-30,rp.y-36,60,60),Vector2i(4,1))
+				_draw_harvest_sprite(Rect2(rp.x-30,rp.y-36,60,60),Vector2i(0,1))
 			"Herb":
 				_draw_harvest_sprite(Rect2(rp.x-28,rp.y-34,56,56),Vector2i(7,0))
 	var tick := float(Time.get_ticks_msec())/1000.0
