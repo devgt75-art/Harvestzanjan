@@ -8,6 +8,7 @@ const VILLAGER_TEXTURE = preload("res://assets/sprites/villager.svg")
 const WORLD_TILES_TEXTURE = preload("res://assets/kenney/roguelikeSheet_transparent.png")
 const HARVEST_ATLAS = preload("res://assets/harvest/harvest_atlas.svg")
 const FARMER_WALK_SHEET = preload("res://assets/harvest/farmer_walk.svg")
+const LIVESTOCK_WALK_SHEET = preload("res://assets/harvest/livestock_walk.svg")
 const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
@@ -1236,14 +1237,24 @@ func _draw_foreground_details() -> void:
 func _draw_livestock(animal: Dictionary, index: int, tick: float) -> void:
 	var p: Vector2 = animal.pos
 	var kind := str(animal.kind)
-	var cell := Vector2i(0,4)
+	var row := 0
 	var size := Vector2(76,76)
 	match kind:
-		"Cow": cell=Vector2i(1,4); size=Vector2(96,84)
-		"Sheep": cell=Vector2i(2,4); size=Vector2(84,84)
-		"Goat": cell=Vector2i(3,4); size=Vector2(84,84)
-	var bob := sin(tick*2.7+float(index)*1.5)*1.5
-	_draw_harvest_sprite(Rect2(p-size*0.5+Vector2(0,bob),size),cell)
+		"Cow":
+			row = 1
+			size = Vector2(104,96)
+		"Sheep":
+			row = 2
+			size = Vector2(92,88)
+		"Goat":
+			row = 3
+			size = Vector2(92,88)
+	# Four authored frames per species: legs alternate while the body stays stable.
+	var frame := int(floor(tick * 7.0 + float(index) * 0.6)) % 4
+	var source := Rect2(frame * 128,row * 128,128,128)
+	var bob := sin(tick * 14.0 + float(index)) * 1.2
+	var destination := Rect2(p - size * 0.5 + Vector2(0,bob),size)
+	draw_texture_rect_region(LIVESTOCK_WALK_SHEET,destination,source)
 	if int(animal.get("affection",0)) >= 5:
 		draw_string(ThemeDB.fallback_font,p+Vector2(24,-35+bob),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#e98b9c"))
 	if bool(animal.get("ready",false)):
