@@ -642,13 +642,15 @@ func _draw_interior() -> void:
 	# Room shell, beams and richly patterned floor.
 	draw_rect(Rect2(0,0,1200,900),Color("#242b27"))
 	draw_rect(Rect2(28,28,1144,844),wall)
-	draw_rect(Rect2(55,55,1090,790),floor)
-	for x in range(67,1130,64):
-		for y in range(67,835,64):
-			var tile_color := floor.lightened(0.055) if ((x/64+y/64)%2)==0 else floor.darkened(0.035)
-			draw_rect(Rect2(x,y,62,62),tile_color)
-			draw_line(Vector2(x+5,y+5),Vector2(x+58,y+5),Color(1,1,1,0.08),1)
-			draw_line(Vector2(x+5,y+5),Vector2(x+5,y+58),Color(1,1,1,0.06),1)
+	# Real textured floor tiles: wood for homes/shops, stone for mine, glass for greenhouse.
+	var floor_cell := Vector2i(2,0)
+	if interior_id == "mine":
+		floor_cell = Vector2i(5,0)
+	elif interior_id == "greenhouse":
+		floor_cell = Vector2i(0,0)
+	for tx in range(55,1145,64):
+		for ty in range(55,845,64):
+			_draw_harvest_sprite(Rect2(tx,ty,64,64),floor_cell)
 	# Heavy timber framing, skirting and window light.
 	for x in [55,300,600,900,1119]:
 		draw_rect(Rect2(x,55,12,790),wall.darkened(0.28))
@@ -1107,11 +1109,8 @@ func _draw_ore_node(node: Dictionary) -> void:
 	draw_string(ThemeDB.fallback_font,p+Vector2(-35,42),ore.replace(" Ore",""),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
 
 func _draw_mine_entrance() -> void:
-	var center := Vector2(1900,260)
-	draw_polygon(PackedVector2Array([center+Vector2(-58,35),center+Vector2(-48,-12),center+Vector2(-20,-48),center+Vector2(18,-52),center+Vector2(52,-18),center+Vector2(60,35)]),Color("#56514a"))
-	draw_polygon(PackedVector2Array([center+Vector2(-29,34),center+Vector2(-25,-8),center+Vector2(0,-29),center+Vector2(27,-5),center+Vector2(31,34)]),Color("#17191c"))
-	draw_rect(Rect2(center+Vector2(-38,34),Vector2(76,8)),Color("#765039"))
-	draw_string(ThemeDB.fallback_font,center+Vector2(-48,60),"OLD MINE",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
+	_draw_harvest_sprite(Rect2(1740,210,150,155),Vector2i(2,3))
+	draw_string(ThemeDB.fallback_font,Vector2(1748,382),"OLD MINE",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 
 func _draw_festival_decor() -> void:
 	var banner_colors := [Color("#e9a1a1"),Color("#e9b65e"),Color("#c98b55"),Color("#a8c8d8")]
@@ -1248,24 +1247,7 @@ func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func _draw_river_bridge() -> void:
-	var bridge_color := Color("#9b7049") if quest_flags.river_path_open else Color("#67503d")
-	draw_rect(Rect2(1610,670,340,78),Color("#493b30",0.45))
-	for i in range(10):
-		var x := 1618 + i*35
-		if not quest_flags.river_path_open and i in [3,4,5,6]:
-			continue
-		draw_rect(Rect2(x,674,29,69),bridge_color)
-		draw_line(Vector2(x+2,685),Vector2(x+26,685),Color("#c59b6b",0.65),2)
-		draw_line(Vector2(x+2,731),Vector2(x+26,731),Color("#5e422f"),2)
-	for y in [666,750]:
-		draw_line(Vector2(1618,y),Vector2(1940,y),Color("#694a32"),7)
-	for x in range(1625,1940,48):
-		draw_rect(Rect2(x,658,8,18),Color("#694a32"))
-		draw_rect(Rect2(x,742,8,18),Color("#694a32"))
-	if not quest_flags.river_path_open:
-		draw_string(ThemeDB.fallback_font,Vector2(1690,650),"BRIDGE CLOSED • 10 WOOD",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
-	else:
-		draw_string(ThemeDB.fallback_font,Vector2(1710,650),"EASTERN TRAIL OPEN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
+	_draw_harvest_sprite(Rect2(1660,620,190,170),Vector2i(3,3))
 
 func _save_game() -> void:
 	var mine_remaining: Array = []
