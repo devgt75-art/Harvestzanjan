@@ -44,8 +44,11 @@ func _panel_style(color: Color, border: Color) -> StyleBoxFlat:
 
 func _build_top_bar() -> void:
 	var bar := PanelContainer.new()
-	bar.position = Vector2(14, 12)
-	bar.size = Vector2(430, 76)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 14
+	bar.offset_right = -14
+	bar.offset_top = 12
+	bar.offset_bottom = 88
 	bar.add_theme_stylebox_override("panel", _panel_style(Color(0.075,0.12,0.095,0.96), Color("#d5b875")))
 	root.add_child(bar)
 	var row := HBoxContainer.new()
@@ -65,7 +68,11 @@ func _build_top_bar() -> void:
 
 func _build_tools() -> void:
 	var wrap := PanelContainer.new()
-	wrap.position = Vector2(14,96)
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	wrap.offset_left = 14
+	wrap.offset_right = -14
+	wrap.offset_top = 96
+	wrap.offset_bottom = 150
 	wrap.add_theme_stylebox_override("panel",_panel_style(Color(0.055,0.09,0.075,0.88),Color("#8e8057")))
 	root.add_child(wrap)
 	var box := HBoxContainer.new()
@@ -75,8 +82,9 @@ func _build_tools() -> void:
 	for i in range(names.size()):
 		var b := Button.new()
 		b.text = names[i]
-		b.custom_minimum_size = Vector2(94,40)
-		b.add_theme_font_size_override("font_size",13)
+		b.custom_minimum_size = Vector2(0,40)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size",12)
 		b.add_theme_color_override("font_color",Color("#f8efd9"))
 		b.add_theme_color_override("font_hover_color",Color("#fff7df"))
 		b.add_theme_stylebox_override("normal",_panel_style(Color("#263c30"),Color("#697c57")))
@@ -93,8 +101,8 @@ func _build_message() -> void:
 	wrap.anchor_right = 0.5
 	wrap.anchor_top = 1.0
 	wrap.anchor_bottom = 1.0
-	wrap.offset_left = -260
-	wrap.offset_right = 260
+	wrap.offset_left = 14
+	wrap.offset_right = -14
 	wrap.offset_top = -76
 	wrap.offset_bottom = -18
 	wrap.add_theme_stylebox_override("panel", _panel_style(Color(0.08,0.12,0.10,0.91), Color(0.70,0.60,0.38)))
@@ -167,38 +175,59 @@ func _build_panel() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -250
-	panel.offset_right = 250
-	panel.offset_top = -190
-	panel.offset_bottom = 190
+	panel.offset_left = 16
+	panel.offset_right = -16
+	panel.offset_top = -205
+	panel.offset_bottom = 205
 	panel.visible = false
 	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.08,0.13,0.10,0.98), Color(0.83,0.69,0.40)))
 	root.add_child(panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
 	panel_title = Label.new()
 	panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel_title.add_theme_font_size_override("font_size", 24)
+	panel_title.add_theme_font_size_override("font_size", 22)
 	panel_title.add_theme_color_override("font_color", Color(1.0,0.86,0.56))
+	panel_title.add_theme_color_override("font_shadow_color", Color(0.12,0.07,0.04,0.9))
+	panel_title.add_theme_constant_override("shadow_offset_x", 1)
+	panel_title.add_theme_constant_override("shadow_offset_y", 2)
 	col.add_child(panel_title)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0,2)
+	rule.color = Color("#b9985e")
+	col.add_child(rule)
 	panel_body = RichTextLabel.new()
 	panel_body.bbcode_enabled = true
 	panel_body.fit_content = true
 	panel_body.scroll_active = true
-	panel_body.custom_minimum_size = Vector2(450, 260)
+	panel_body.custom_minimum_size = Vector2(0, 250)
+	panel_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_body.add_theme_font_size_override("normal_font_size", 16)
+	panel_body.add_theme_color_override("font_selected_color", Color("#fff0c8"))
 	panel_body.add_theme_color_override("default_color", Color(0.95,0.93,0.82))
 	col.add_child(panel_body)
 	gift_button = Button.new()
 	gift_button.text = "Give Gift  [G]"
 	gift_button.visible = false
+	_style_action_button(gift_button, Color("#476b48"))
 	gift_button.pressed.connect(func(): action_pressed.emit("gift"))
 	col.add_child(gift_button)
 	var close := Button.new()
-	close.text = "Close  [Tab / Esc]"
+	close.text = "CLOSE  •  [TAB / ESC]"
+	_style_action_button(close, Color("#594332"))
 	close.pressed.connect(func(): action_pressed.emit("close_panel"))
 	col.add_child(close)
+
+func _style_action_button(button: Button, base: Color) -> void:
+	button.custom_minimum_size = Vector2(0, 44)
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color("#fff0cf"))
+	button.add_theme_color_override("font_hover_color", Color("#fff8df"))
+	button.add_theme_stylebox_override("normal", _panel_style(base, Color("#c6a66b")))
+	button.add_theme_stylebox_override("hover", _panel_style(base.lightened(0.16), Color("#f0d18a")))
+	button.add_theme_stylebox_override("pressed", _panel_style(base.darkened(0.16), Color("#e7c47b")))
+	button.add_theme_stylebox_override("focus", _panel_style(base, Color("#f0d18a")))
 
 func update_status(day: int, season: String, clock: String, gold: int, stamina: float, weather: String) -> void:
 	top_label.text = "Day %d  •  %s  •  %s  •  %s\nGold: %d   Energy: %d%%" % [day, season, clock, weather, gold, int(stamina)]
