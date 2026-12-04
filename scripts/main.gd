@@ -43,6 +43,7 @@ var hour := 7.0
 var gold := 180
 var energy := 100.0
 var selected_tool := 0
+var selected_crop := "Turnip"
 var weather := "Sunny"
 var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Seeds":8,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
 var plots: Dictionary = {}
@@ -118,6 +119,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_panel == "Farmhouse":
 				_close_panel()
 				_end_day()
+		KEY_5: _select_crop("Turnip")
+		KEY_6: _select_crop("Potato")
+		KEY_7: _select_crop("Tomato")
+		KEY_8: _select_crop("Pumpkin")
 
 func _handle_movement(delta: float) -> void:
 	var input := Vector2.ZERO
@@ -145,6 +150,10 @@ func _walkable(p: Vector2) -> bool:
 	if Rect2(100, 1120, 680, 170).has_point(p):
 		return false
 	return true
+
+func _select_crop(crop: String) -> void:
+	selected_crop = crop
+	_say("Selected crop: %s. Use tool 3 on prepared soil." % crop)
 
 func _select_tool(index: int) -> void:
 	selected_tool = clampi(index,0,3)
@@ -232,13 +241,14 @@ func _use_tool(target: Vector2) -> void:
 	elif selected_tool == 2:
 		if plot.is_empty() or plot.state != "tilled":
 			_say("Prepare a soil tile with the Hoe first.")
-		elif int(inventory.get("Seeds",0)) <= 0:
-			_say("No seeds left. Visit Mina's shop.")
+		elif int(inventory.get(selected_crop + " Seeds",0)) <= 0:
+			_say("No %s seeds. Visit Mina's shop and press B." % selected_crop)
+		elif not CROP_DATA[selected_crop].season.has(season_index):
+			_say("%s cannot grow in %s. Choose a seasonal crop." % [selected_crop,SEASONS[season_index]])
 		else:
-			inventory["Seeds"] -= 1
-			var crop := "Turnip"
-			plots[key] = {"state":"growing","crop":crop,"growth":0,"watered":weather=="Rainy","day_planted":day}
-			_say("Turnip seeds planted. Water them each morning.")
+			inventory[selected_crop + " Seeds"] -= 1
+			plots[key] = {"state":"growing","crop":selected_crop,"growth":0,"watered":weather=="Rainy","day_planted":day}
+			_say("%s planted. Water it each day to help it grow." % selected_crop)
 	else:
 		_say("Nothing to collect here. Try the animals, villagers, or shipping bin.")
 
@@ -293,15 +303,19 @@ func _animal_action(animal: Dictionary) -> void:
 		_say("This animal is content. Come back tomorrow for another product.")
 
 func _open_shop() -> void:
-	_show_panel("Mina's General Store","[b]SEEDS & SUPPLIES[/b]\nTurnip seed bundle (5) — 60g\n\nBalance: %d gold\nPress [b]B[/b] to buy a bundle of 5 turnip seeds.\nMina will stock new varieties as the seasons change." % gold)
+	var crop_info: Dictionary = CROP_DATA[selected_crop]
+	var cost := int(crop_info.sell * 1.15)
+	_show_panel("Mina's General Store","[b]SEEDS & SUPPLIES[/b]\nSelected: %s\nBundle of 5 seeds — %dg\nGrowing time: %d watered days\nSeason: %s\n\nPress [b]B[/b] to buy. Change crop with keys 5–8.\nBalance: %d gold" % [selected_crop,cost,int(crop_info.days),str(crop_info.season.map(func(s): return SEASONS[s])),gold])
 
 func _buy_seeds() -> void:
-	if gold < 60:
-		_say("You need 60 gold for a seed bundle.")
+	var cost := int(CROP_DATA[selected_crop].sell * 1.15)
+	if gold < cost:
+		_say("You need %d gold for %s seeds." % [cost,selected_crop])
 		return
-	gold -= 60
-	inventory["Seeds"] = int(inventory.get("Seeds",0)) + 5
-	_show_panel("Purchase complete","Bought 5 turnip seeds for 60 gold.\nSeeds in backpack: %d\nGold remaining: %d" % [inventory["Seeds"],gold])
+	gold -= cost
+	var seed_key := selected_crop + " Seeds"
+	inventory[seed_key] = int(inventory.get(seed_key,0)) + 5
+	_show_panel("Purchase complete","Bought 5 %s seeds for %d gold.\nSeed stock: %d\nGold remaining: %d" % [selected_crop,cost,inventory[seed_key],gold])
 
 func _mina_quest() -> void:
 	if quest_flags.turnip_delivery:
@@ -341,7 +355,9 @@ func _end_day() -> void:
 	for key in plots:
 		var p: Dictionary = plots[key]
 		if p.state == "growing":
-			if p.watered or weather == "Rainy":
+			if not CROP_DATA[p.crop].season.has(season_index):
+				p.state = "withered"
+			elif p.watered or weather == "Rainy":
 				p.growth = int(p.growth)+1
 				if p.growth >= int(CROP_DATA[p.crop].days):
 					p.state = "harvest"
@@ -364,14 +380,14 @@ func _close_panel() -> void:
 	hud.hide_panel()
 
 func _open_inventory() -> void:
-	var body := "[b]BACKPACK[/b]\n"
+	var body := "[b]BACKPACK[/b]\nSelected crop: %s (keys 5–8)\n" % selected_crop
 	for item in inventory:
 		body += "%s  ×  %d\n" % [item, int(inventory[item])]
 	body += "\n[b]QUEST JOURNAL[/b]\n• Mina: Deliver 3 turnips — %s\n• Farhad: Gather 10 wood — %s\n• Yasmin: Restore the community garden — %s" % ["Complete" if quest_flags.turnip_delivery else "In progress","Complete" if quest_flags.bridge_wood else "In progress","Complete" if quest_flags.garden_restore else "In progress"]
 	_show_panel("Backpack & Journal",body)
 
 func _open_pause() -> void:
-	_show_panel("Paused","[b]HARVEST ZANJAN[/b]\nA valley rebuilt one season at a time.\n\nWASD / arrows — Move\nE / Space — Interact / use tool\n1–4 — Select tool\nTab — Backpack & journal\nEsc — Close\n\nF5 — Save game")
+	_show_panel("Paused","[b]HARVEST ZANJAN[/b]\nA valley rebuilt one season at a time.\n\nWASD / arrows — Move\nE / Space — Interact / use tool\n1–4 — Select tool\n5–8 — Select crop\nTab — Backpack & journal\nEsc — Close\n\nF5 — Save game")
 
 func _say(value: String) -> void:
 	message = value
