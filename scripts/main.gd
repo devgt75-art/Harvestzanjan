@@ -75,15 +75,6 @@ func _make_hud() -> void:
 
 func _process(delta: float) -> void:
 	if active_panel != "":
-		if Input.is_key_pressed(KEY_ESCAPE) or Input.is_key_pressed(KEY_TAB):
-			_close_panel()
-		elif Input.is_key_pressed(KEY_B) and active_panel.begins_with("Mina"):
-			_buy_seeds()
-		elif Input.is_key_pressed(KEY_Q) and active_panel.begins_with("Mina"):
-			_mina_quest()
-		elif Input.is_key_pressed(KEY_R) and active_panel == "Farmhouse":
-			_close_panel()
-			_end_day()
 		_update_hud()
 		return
 	_handle_movement(delta)
@@ -95,6 +86,37 @@ func _process(delta: float) -> void:
 		_end_day()
 	_update_hud()
 	queue_redraw()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_E, KEY_SPACE:
+			if active_panel == "":
+				_interact()
+		KEY_TAB:
+			if active_panel == "":
+				_open_inventory()
+			else:
+				_close_panel()
+		KEY_ESCAPE:
+			if active_panel != "":
+				_close_panel()
+			else:
+				_open_pause()
+		KEY_F5:
+			_save_game()
+			_say("Game saved safely.")
+		KEY_B:
+			if active_panel.begins_with("Mina"):
+				_buy_seeds()
+		KEY_Q:
+			if active_panel.begins_with("Mina"):
+				_mina_quest()
+		KEY_R:
+			if active_panel == "Farmhouse":
+				_close_panel()
+				_end_day()
 
 func _handle_movement(delta: float) -> void:
 	var input := Vector2.ZERO
@@ -109,16 +131,10 @@ func _handle_movement(delta: float) -> void:
 		if _walkable(next):
 			player_pos = next
 		$Camera2D.position = player_pos
-	if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_E):
-		_interact()
 	if Input.is_key_pressed(KEY_1): _select_tool(0)
 	if Input.is_key_pressed(KEY_2): _select_tool(1)
 	if Input.is_key_pressed(KEY_3): _select_tool(2)
 	if Input.is_key_pressed(KEY_4): _select_tool(3)
-	if Input.is_key_pressed(KEY_TAB): _open_inventory()
-	if Input.is_key_pressed(KEY_ESCAPE):
-		if active_panel != "": _close_panel()
-		else: _open_pause()
 
 func _walkable(p: Vector2) -> bool:
 	if p.x < 70 or p.y < 70 or p.x > WORLD.x-70 or p.y > WORLD.y-70:
