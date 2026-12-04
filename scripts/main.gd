@@ -44,6 +44,7 @@ var gold := 180
 var energy := 100.0
 var selected_tool := 0
 var selected_crop := "Turnip"
+var tool_level := 0
 var weather := "Sunny"
 var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
 var plots: Dictionary = {}
@@ -112,8 +113,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_save_game()
 			_say("Game saved safely.")
 		KEY_B:
-			if active_panel.begins_with("Mina"):
+			if active_panel.begins_with("Mina") or (interior_id == "store" and active_panel == ""):
 				_buy_seeds()
+		KEY_U:
+			if interior_id == "forge" and active_panel == "":
+				_upgrade_tools()
+		KEY_C:
+			if interior_id == "workshop" and active_panel == "":
+				_craft_sprinkler()
 		KEY_Q:
 			if active_panel.begins_with("Mina"):
 				_mina_quest()
@@ -252,6 +259,20 @@ func _interior_interact() -> void:
 	if player_pos.distance_to(Vector2(600, 790)) < 125 or (player_pos.y > 730 and absf(player_pos.x-600) < 150):
 		_leave_building()
 		return
+	if player_pos.y < 300:
+		match interior_id:
+			"store":
+				_open_shop()
+				return
+			"forge":
+				_open_forge()
+				return
+			"workshop":
+				_open_workshop()
+				return
+			"farmhouse":
+				_use_bed()
+				return
 	var details := {
 		"farmhouse":"A warm fireplace, a family table, and your grandfather's old journal.",
 		"store":"Shelves of seeds, jars, and seasonal goods. Mina keeps the valley supplied.",
@@ -262,6 +283,47 @@ func _interior_interact() -> void:
 		"hut":"Fishing nets and river maps cover the walls. Omid knows every bend in the water."
 	}
 	_show_panel("Building interior",str(details.get(interior_id,"A quiet room."))+"\n\nMove to the bottom doorway and press E to leave.")
+
+func _open_forge() -> void:
+	var next_level := tool_level + 1
+	var cost := 120 * next_level
+	var wood_cost := 2 * next_level
+	var stone_cost := 3 * next_level
+	var status := "Maximum tool quality reached." if tool_level >= 3 else "Upgrade cost: %d gold, %d wood, %d stone.\nPress U at the forge to upgrade." % [cost,wood_cost,stone_cost]
+	_show_panel("Reza's Forge","TOOL QUALITY: %d / 3\n\nBetter tools use less energy and make farm work easier.\n%s\n\nMaterials: %d gold • %d wood • %d stone" % [tool_level,status,gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0))])
+
+func _upgrade_tools() -> void:
+	if tool_level >= 3:
+		_say("Your tools are already at master quality.")
+		return
+	var next_level := tool_level + 1
+	var cost := 120 * next_level
+	var wood_cost := 2 * next_level
+	var stone_cost := 3 * next_level
+	if gold < cost or int(inventory.get("Wood",0)) < wood_cost or int(inventory.get("Stone",0)) < stone_cost:
+		_say("Not enough materials. Need %d gold, %d wood and %d stone." % [cost,wood_cost,stone_cost])
+		return
+	gold -= cost
+	inventory["Wood"] = int(inventory.get("Wood",0))-wood_cost
+	inventory["Stone"] = int(inventory.get("Stone",0))-stone_cost
+	tool_level = next_level
+	_say("Tools upgraded to quality %d! Farming now costs less energy." % tool_level)
+	_save_game()
+
+func _open_workshop() -> void:
+	var has_materials := int(inventory.get("Wood",0)) >= 5 and int(inventory.get("Stone",0)) >= 3
+	var body := "CRAFTING BENCH\n\nGarden Sprinkler — 5 wood + 3 stone\nAutomatically waters all planted crops at the start of each day.\n\nMaterials: %d wood, %d stone\n%s" % [int(inventory.get("Wood",0)),int(inventory.get("Stone",0)),"Ready to craft. Press C." if has_materials else "Gather more materials."]
+	_show_panel("Farhad's Workshop",body)
+
+func _craft_sprinkler() -> void:
+	if int(inventory.get("Wood",0)) < 5 or int(inventory.get("Stone",0)) < 3:
+		_say("A sprinkler needs 5 wood and 3 stone.")
+		return
+	inventory["Wood"] = int(inventory.get("Wood",0))-5
+	inventory["Stone"] = int(inventory.get("Stone",0))-3
+	inventory["Garden Sprinkler"] = int(inventory.get("Garden Sprinkler",0))+1
+	_say("Garden Sprinkler crafted! It will water your crops every morning.")
+	_save_game()
 
 func _draw_interior() -> void:
 	var wall := Color("#725344")
@@ -330,8 +392,9 @@ func _use_tool(target: Vector2) -> void:
 	var key := str(cell.x)+","+str(cell.y)
 	var plot: Dictionary = plots.get(key,{})
 	if selected_tool == 0:
-		if energy < 5: _say("You're exhausted. Sleep to restore your energy."); return
-		energy -= 5
+		var hoe_cost := maxi(2,5-tool_level)
+		if energy < hoe_cost: _say("You're exhausted. Sleep to restore your energy."); return
+		energy -= hoe_cost
 		if plot.is_empty():
 			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day}
 			_say("Soil prepared. Select Seeds to plant something.")
@@ -351,7 +414,7 @@ func _use_tool(target: Vector2) -> void:
 		else:
 			plot.watered = true
 			plots[key] = plot
-			energy = maxf(0,energy-2)
+			energy = maxf(0,energy-maxi(1,2-tool_level))
 			_say("Crop watered. Keep it healthy!")
 	elif selected_tool == 2:
 		if plot.is_empty() or plot.state != "tilled":
@@ -485,6 +548,8 @@ func _end_day() -> void:
 	for key in plots:
 		var p: Dictionary = plots[key]
 		if p.state == "growing":
+			if int(inventory.get("Garden Sprinkler",0)) > 0:
+				p.watered = true
 			if not CROP_DATA[p.crop].season.has(season_index):
 				p.state = "withered"
 			elif p.watered or weather == "Rainy":
@@ -706,7 +771,7 @@ func _draw_river_bridge() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(1710,650),"EASTERN TRAIL OPEN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 
 func _save_game() -> void:
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags}
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -729,6 +794,7 @@ func _load_game() -> void:
 	inventory = parsed.get("inventory",inventory)
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
+	tool_level = clampi(int(parsed.get("tool_level",0)),0,3)
 	var loaded_flags: Dictionary = parsed.get("quest_flags",{})
 	for flag in quest_flags.keys():
 		quest_flags[flag] = bool(loaded_flags.get(flag,quest_flags[flag]))
