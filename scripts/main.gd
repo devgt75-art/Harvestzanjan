@@ -598,14 +598,21 @@ func _make_cheese() -> void:
 	if not cheese_press_built:
 		_say("Build the Cheese Press first. Press X at Farhad's workbench.")
 		return
-	var source := "Milk" if int(inventory.get("Milk",0)) > 0 else ("Goat Milk" if int(inventory.get("Goat Milk",0)) > 0 else "")
+	var source := ""
+	var fine := false
+	for candidate in ["Fine Milk","Fine Goat Milk","Milk","Goat Milk"]:
+		if int(inventory.get(candidate,0)) > 0:
+			source = candidate
+			fine = candidate.begins_with("Fine ")
+			break
 	if source == "":
 		_say("You need Milk or Goat Milk to make cheese.")
 		return
 	inventory[source] = int(inventory.get(source,0))-1
-	inventory["Cheese"] = int(inventory.get("Cheese",0))+1
+	var output := "Fine Cheese" if fine else "Cheese"
+	inventory[output] = int(inventory.get(output,0))+1
 	_save_game()
-	_show_panel("Fresh Cheese","You turned one %s into a wheel of valley cheese.\n\nCheese can be sold at the shipping crate." % source)
+	_show_panel("Fresh Cheese","You turned one %s into %s.\n\nCheese can be sold at the shipping crate." % [source,output])
 
 func _craft_sprinkler() -> void:
 	if int(inventory.get("Wood",0)) < 5 or int(inventory.get("Stone",0)) < 3:
