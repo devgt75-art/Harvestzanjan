@@ -45,6 +45,7 @@ var energy := 100.0
 var selected_tool := 0
 var selected_crop := "Turnip"
 var tool_level := 0
+var festival_claimed := {"Spring":false,"Summer":false,"Autumn":false,"Winter":false}
 var weather := "Sunny"
 var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
 var plots: Dictionary = {}
@@ -99,6 +100,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_E, KEY_SPACE:
 			if active_panel == "":
 				_interact()
+		KEY_K:
+			if active_panel == "":
+				_open_calendar()
 		KEY_TAB:
 			if active_panel == "":
 				_open_inventory()
@@ -221,6 +225,9 @@ func _interact() -> void:
 		if target.distance_to(resource_nodes[i].pos) < 85:
 			_gather_resource(i)
 			return
+	if target.distance_to(Vector2(820,1040)) < 125 and day == 15:
+			_join_festival()
+			return
 	if target.distance_to(Vector2(1735,700)) < 125:
 		inventory["Fish"] = int(inventory.get("Fish",0)) + 1
 		energy = maxf(0,energy-4)
@@ -283,6 +290,27 @@ func _interior_interact() -> void:
 		"hut":"Fishing nets and river maps cover the walls. Omid knows every bend in the water."
 	}
 	_show_panel("Building interior",str(details.get(interior_id,"A quiet room."))+"\n\nMove to the bottom doorway and press E to leave.")
+
+func _festival_name() -> String:
+	return ["Blossom Festival","Sunfire Harvest Fair","Golden Leaf Festival","Snowlight Gathering"][season_index]
+
+func _open_calendar() -> void:
+	var next_event := "%s — Day 15" % _festival_name() if day <= 15 else "%s — next season, Day 15" % [ ["Sunfire Harvest Fair","Golden Leaf Festival","Snowlight Gathering","Blossom Festival"][(season_index+1)%4] ]
+	var body := "MEHRGAN VALLEY CALENDAR\n\nToday: Day %d • %s\nFestival: %s\n\nSeason length: 28 days\nA new season begins after Day 28.\n\nSeasonal festivals take place in the town square on Day 15. Join the villagers for rewards, friendship and seasonal celebrations.\n\nNext event: %s\n\nFestival prizes can only be collected once each season." % [day,SEASONS[season_index],_festival_name(),next_event]
+	_show_panel("Village Calendar",body)
+
+func _join_festival() -> void:
+	var season_name: String = SEASONS[season_index]
+	if bool(festival_claimed.get(season_name,false)):
+		_say("You already celebrated this season. The villagers thank you for joining!")
+		return
+	festival_claimed[season_name] = true
+	gold += 150
+	friendship["Parisa"] = int(friendship.get("Parisa",0))+2
+	friendship["Mina"] = int(friendship.get("Mina",0))+1
+	inventory["Festival Keepsake"] = int(inventory.get("Festival Keepsake",0))+1
+	_show_panel(_festival_name(),"The town square is alive with music, food and lanterns.\n\nYou joined the villagers in celebrating %s!\n\nREWARDS\n• 150 gold\n• 1 Festival Keepsake\n• Friendship increased with Parisa and Mina\n\nCome back next season for the next festival." % _festival_name())
+	_save_game()
 
 func _open_forge() -> void:
 	var next_level := tool_level + 1
@@ -623,6 +651,8 @@ func _draw_world() -> void:
 	_draw_building(Rect2(1040,1050,190,150),"WORKSHOP",Color("#8b6650"))
 	_draw_building(Rect2(1550,850,170,130),"FISHER HUT",Color("#9b7650"))
 	# shipping crate and farm details
+	if day == 15:
+		_draw_festival_decor()
 	draw_rect(Rect2(1000,660,54,42),Color("#8b5a35"))
 	draw_rect(Rect2(1004,664,46,34),Color("#b47a45"))
 	draw_line(Vector2(1006,680),Vector2(1048,680),Color("#6b432c"),4)
@@ -663,6 +693,17 @@ func _draw_world() -> void:
 		if not Rect2(550,720,400,310).has_point(Vector2(px,py)):
 			draw_circle(Vector2(px,py),3,Color("#f4d28a"))
 			draw_circle(Vector2(px+4,py+2),2,Color("#d98285"))
+
+func _draw_festival_decor() -> void:
+	var banner_colors := [Color("#e9a1a1"),Color("#e9b65e"),Color("#c98b55"),Color("#a8c8d8")]
+	var festival_color: Color = banner_colors[season_index]
+	for x in range(690,960,54):
+		draw_line(Vector2(x,990),Vector2(x+22,1025),festival_color,5)
+		draw_circle(Vector2(x+22,1025),7,festival_color.lightened(0.15))
+	for i in range(6):
+		var p := Vector2(700+(i%3)*115,1060+(i/3)*35)
+		draw_circle(p,12,Color("#e9c46a"))
+		draw_circle(p+Vector2(0,-7),5,Color("#fff0cf"))
 
 func _draw_building(r: Rect2, label: String, wall: Color) -> void:
 	draw_rect(Rect2(r.position.x+8,r.position.y+10,r.size.x,r.size.y),Color(0,0,0,0.20))
@@ -771,7 +812,7 @@ func _draw_river_bridge() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(1710,650),"EASTERN TRAIL OPEN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 
 func _save_game() -> void:
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level}
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -795,6 +836,9 @@ func _load_game() -> void:
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
 	tool_level = clampi(int(parsed.get("tool_level",0)),0,3)
+	var saved_festivals: Dictionary = parsed.get("festival_claimed",{})
+	for season_name in festival_claimed.keys():
+		festival_claimed[season_name] = bool(saved_festivals.get(season_name,false))
 	var loaded_flags: Dictionary = parsed.get("quest_flags",{})
 	for flag in quest_flags.keys():
 		quest_flags[flag] = bool(loaded_flags.get(flag,quest_flags[flag]))
