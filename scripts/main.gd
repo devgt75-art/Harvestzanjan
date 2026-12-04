@@ -185,6 +185,8 @@ func _select_tool(index: int) -> void:
 func _on_hud_action(action: String) -> void:
 	match action:
 		"interact": _interact()
+		"gift":
+			if active_panel.contains(" • "): _give_npc_gift()
 		"close_panel": _close_panel()
 		"up": _move_touch(Vector2(0,-36))
 		"down": _move_touch(Vector2(0,36))
