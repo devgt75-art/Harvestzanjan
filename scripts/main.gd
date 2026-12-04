@@ -3,6 +3,10 @@ extends Node2D
 const SAVE_PATH := "user://harvest_zanjan_save.json"
 const WORLD := Vector2(2200, 1600)
 const SPEED := 190.0
+const FARMER_TEXTURE = preload("res://assets/sprites/farmer.svg")
+const VILLAGER_TEXTURE = preload("res://assets/sprites/villager.svg")
+const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
+const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
 const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
 const WEATHER := ["Sunny", "Cloudy", "Rainy"]
 const CROP_DATA := {
@@ -492,43 +496,26 @@ func _draw_crop(p: Vector2, plot: Dictionary) -> void:
 			draw_circle(p+Vector2(0,-height-4),5,Color("#f0c86c"))
 
 func _draw_player() -> void:
-	# Soft shadow and detailed little farmer sprite, drawn as layered shapes.
 	_draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
-	draw_circle(player_pos+Vector2(0,-4),13,Color("#efc69b"))
-	draw_rect(Rect2(player_pos.x-13,player_pos.y-3,26,23),Color("#527e73"))
-	draw_rect(Rect2(player_pos.x-13,player_pos.y+14,10,12),Color("#4b4d62"))
-	draw_rect(Rect2(player_pos.x+3,player_pos.y+14,10,12),Color("#4b4d62"))
-	draw_rect(Rect2(player_pos.x-16,player_pos.y-13,32,7),Color("#b77c43"))
-	draw_rect(Rect2(player_pos.x-10,player_pos.y-21,20,10),Color("#c58c4d"))
-	draw_circle(player_pos+Vector2(-4,-5),2,Color("#3b302b"))
-	draw_circle(player_pos+Vector2(4,-5),2,Color("#3b302b"))
-	draw_line(player_pos+Vector2(-5,5),player_pos+Vector2(5,5),Color("#9a5d4c"),1)
+	draw_texture_rect(FARMER_TEXTURE,Rect2(player_pos+Vector2(-24,-43),Vector2(48,72)),false)
 
 func _draw_foreground_details() -> void:
-	for n in NPCS:
+	var palette := [Color("#fff0cf"),Color("#e7d8bd"),Color("#f3d9b5"),Color("#dce7cf")]
+	for i in range(NPCS.size()):
+		var n: Dictionary = NPCS[i]
 		var p: Vector2 = n.pos
 		_draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
-		draw_circle(p+Vector2(0,-4),10,Color("#eac39a"))
-		draw_rect(Rect2(p.x-11,p.y+5,22,22),Color("#%06x" % (abs(hash(n.name))%0xffffff)))
-		draw_rect(Rect2(p.x-13,p.y-13,26,7),Color("#79583f"))
-		draw_string(ThemeDB.fallback_font,p+Vector2(-24,-23),n.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
+		draw_texture_rect(VILLAGER_TEXTURE,Rect2(p+Vector2(-20,-36),Vector2(40,60)),false,palette[i%palette.size()])
+		draw_string(ThemeDB.fallback_font,p+Vector2(-27,-39),n.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
 	for a in animal_states:
 		var p: Vector2 = a.pos
+		_draw_ellipse(p+Vector2(0,12),Vector2(19,6),Color(0,0,0,0.18))
 		if a.kind == "Chicken":
-			_draw_ellipse(p+Vector2(0,8),Vector2(13,7),Color("#f1e4c8"))
-			draw_circle(p+Vector2(10,-1),7,Color("#fff4d8"))
-			draw_circle(p+Vector2(13,-3),2,Color("#3c342a"))
-			draw_circle(p+Vector2(10,-8),3,Color("#d45e4c"))
-			draw_line(p+Vector2(-4,13),p+Vector2(-4,19),Color("#d58a45"),2)
-			draw_line(p+Vector2(5,13),p+Vector2(5,19),Color("#d58a45"),2)
+			draw_texture_rect(CHICKEN_TEXTURE,Rect2(p+Vector2(-25,-22),Vector2(50,40)),false)
 		else:
-			_draw_ellipse(p,Vector2(19,12),Color("#e8e1d1"))
-			draw_circle(p+Vector2(15,-9),9,Color("#e8e1d1"))
-			draw_circle(p+Vector2(18,-11),2,Color("#332f2b"))
-			draw_line(p+Vector2(-10,9),p+Vector2(-10,19),Color("#66574b"),3)
-			draw_line(p+Vector2(8,9),p+Vector2(8,19),Color("#66574b"),3)
+			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false)
 		if a.ready:
-			draw_circle(p+Vector2(0,-27),4,Color("#f4d36c"))
+			draw_circle(p+Vector2(0,-32),4,Color("#f4d36c"))
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_set_transform(center,0,radius)
