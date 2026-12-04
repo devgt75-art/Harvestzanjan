@@ -1,0 +1,466 @@
+extends Node2D
+
+const SAVE_PATH := "user://harvest_zanjan_save.json"
+const WORLD := Vector2(2200, 1600)
+const SPEED := 190.0
+const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
+const WEATHER := ["Sunny", "Cloudy", "Rainy"]
+const CROP_DATA := {
+	"Turnip":{"days":3,"season":[0,1],"sell":42,"color":Color("#e9d8bd")},
+	"Potato":{"days":5,"season":[0,1,2],"sell":78,"color":Color("#c79a5b")},
+	"Tomato":{"days":6,"season":[1,2],"sell":105,"color":Color("#d95c45")},
+	"Pumpkin":{"days":8,"season":[2],"sell":180,"color":Color("#e98a32")}
+}
+const TOOL_NAMES := ["Hoe", "Watering Can", "Seeds", "Hand"]
+const NPCS := [
+	{"name":"Mina","job":"Shopkeeper","pos":Vector2(510,410),"home":"General Store","line":"The valley is waking up again. Need seeds?","quest":"Bring me 3 fresh turnips and I'll share a rare seed."},
+	{"name":"Reza","job":"Blacksmith","pos":Vector2(900,400),"home":"Forge","line":"A good tool is a farmer's best friend.","quest":"The old mine has iron hidden in its lower tunnels."},
+	{"name":"Sara","job":"Healer","pos":Vector2(1320,480),"home":"Herbal House","line":"The mountain herbs are strongest after rain.","quest":"Find 2 herbs near the riverbank."},
+	{"name":"Omid","job":"Fisher","pos":Vector2(1640,900),"home":"Riverside Hut","line":"The river is full of stories. And fish.","quest":"Bring me a fish from the quiet bend."},
+	{"name":"Yasmin","job":"Teacher","pos":Vector2(700,900),"home":"Old School","line":"A village grows when people help each other.","quest":"Help restore the old community garden."},
+	{"name":"Farhad","job":"Carpenter","pos":Vector2(1130,1130),"home":"Workshop","line":"Wood, patience, and a little imagination.","quest":"Collect 10 wood to repair the bridge."}
+]
+
+var player_pos := Vector2(730, 780)
+var facing := Vector2.DOWN
+var velocity := Vector2.ZERO
+var day := 1
+var season_index := 0
+var hour := 7.0
+var gold := 180
+var energy := 100.0
+var selected_tool := 0
+var weather := "Sunny"
+var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Seeds":8,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
+var plots: Dictionary = {}
+var animal_states := [{"kind":"Chicken","pos":Vector2(1390,830),"fed":false,"ready":true},{"kind":"Cow","pos":Vector2(1490,850),"fed":false,"ready":true},{"kind":"Chicken","pos":Vector2(1350,900),"fed":false,"ready":true}]
+var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0}
+var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false}
+var active_panel := ""
+var hud: CanvasLayer
+var message := "Welcome home! Your grandfather's farm is yours now. Press E near things to interact."
+
+func _ready() -> void:
+	_make_hud()
+	_load_game()
+	queue_redraw()
+
+func _make_hud() -> void:
+	var script := load("res://scripts/hud.gd")
+	hud = CanvasLayer.new()
+	hud.set_script(script)
+	add_child(hud)
+	hud.action_pressed.connect(_on_hud_action)
+	hud.tool_selected.connect(_select_tool)
+	hud.set_message(message)
+	hud.set_tool(selected_tool)
+
+func _process(delta: float) -> void:
+	if active_panel != "":
+		_update_hud()
+		return
+	_handle_movement(delta)
+	hour += delta * 0.018
+	if hour >= 24.0:
+		_end_day()
+	_update_hud()
+	queue_redraw()
+
+func _handle_movement(delta: float) -> void:
+	var input := Vector2.ZERO
+	if Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W): input.y -= 1
+	if Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S): input.y += 1
+	if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A): input.x -= 1
+	if Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D): input.x += 1
+	if input.length() > 0:
+		input = input.normalized()
+		facing = input
+		var next := player_pos + input * SPEED * delta
+		if _walkable(next):
+			player_pos = next
+		$Camera2D.position = player_pos
+	if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_E):
+		_interact()
+	if Input.is_key_pressed(KEY_1): _select_tool(0)
+	if Input.is_key_pressed(KEY_2): _select_tool(1)
+	if Input.is_key_pressed(KEY_3): _select_tool(2)
+	if Input.is_key_pressed(KEY_4): _select_tool(3)
+	if Input.is_key_pressed(KEY_TAB): _open_inventory()
+	if Input.is_key_pressed(KEY_ESCAPE):
+		if active_panel != "": _close_panel()
+		else: _open_pause()
+
+func _walkable(p: Vector2) -> bool:
+	if p.x < 70 or p.y < 70 or p.x > WORLD.x-70 or p.y > WORLD.y-70:
+		return false
+	if Rect2(1510, 200, 190, 500).has_point(p):
+		return false
+	if Rect2(100, 1120, 680, 170).has_point(p):
+		return false
+	return true
+
+func _select_tool(index: int) -> void:
+	selected_tool = clampi(index,0,3)
+	hud.set_tool(selected_tool)
+	message = "Selected: " + TOOL_NAMES[selected_tool]
+	hud.set_message(message)
+
+func _on_hud_action(action: String) -> void:
+	match action:
+		"interact": _interact()
+		"close_panel": _close_panel()
+		"up": player_pos.y -= 36
+		"down": player_pos.y += 36
+		"left": player_pos.x -= 36
+		"right": player_pos.x += 36
+	if action in ["up","down","left","right"]:
+		player_pos.x = clampf(player_pos.x,70,WORLD.x-70)
+		player_pos.y = clampf(player_pos.y,70,WORLD.y-70)
+		$Camera2D.position = player_pos
+
+func _interact() -> void:
+	var target := player_pos + facing * 58.0
+	var nearest_npc := -1
+	var best := 99999.0
+	for i in range(NPCS.size()):
+		var d: float = target.distance_to(NPCS[i].pos)
+		if d < best:
+			best = d
+			nearest_npc = i
+	if best < 105:
+		_talk_to_npc(nearest_npc)
+		return
+	for animal in animal_states:
+		if target.distance_to(animal.pos) < 100:
+			_animal_action(animal)
+			return
+	if target.distance_to(Vector2(650,690)) < 110:
+		_use_bed()
+		return
+	if target.distance_to(Vector2(480,410)) < 110:
+		_open_shop()
+		return
+	if target.distance_to(Vector2(1030,690)) < 100:
+		_open_shipping_bin()
+		return
+	_use_tool(target)
+
+func _use_tool(target: Vector2) -> void:
+	var cell := Vector2i(roundi(target.x/64.0), roundi(target.y/64.0))
+	var key := str(cell.x)+","+str(cell.y)
+	var plot: Dictionary = plots.get(key,{})
+	if selected_tool == 0:
+		if energy < 5: _say("You're exhausted. Sleep to restore your energy."); return
+		energy -= 5
+		if plot.is_empty():
+			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day}
+			_say("Soil prepared. Select Seeds to plant something.")
+		elif plot.state == "harvest":
+			var crop: String = plot.crop
+			inventory[crop] = int(inventory.get(crop,0))+1
+			plots.erase(key)
+			_say("Harvested %s! A fresh crop for the market." % crop)
+		else:
+			_say("This soil is already prepared.")
+	elif selected_tool == 1:
+		if plot.is_empty() or plot.state != "growing":
+			_say("Water a planted crop, not bare ground.")
+		else:
+			plot.watered = true
+			plots[key] = plot
+			energy = maxf(0,energy-2)
+			_say("Crop watered. Keep it healthy!")
+	elif selected_tool == 2:
+		if plot.is_empty() or plot.state != "tilled":
+			_say("Prepare a soil tile with the Hoe first.")
+		elif int(inventory.get("Seeds",0)) <= 0:
+			_say("No seeds left. Visit Mina's shop.")
+		else:
+			inventory["Seeds"] -= 1
+			var crop := "Turnip"
+			plots[key] = {"state":"growing","crop":crop,"growth":0,"watered":weather=="Rainy","day_planted":day}
+			_say("Turnip seeds planted. Water them each morning.")
+	else:
+		_say("Nothing to collect here. Try the animals, villagers, or shipping bin.")
+
+func _talk_to_npc(index: int) -> void:
+	if index < 0: return
+	var n: Dictionary = NPCS[index]
+	var name: String = n.name
+	friendship[name] = int(friendship.get(name,0))+1
+	var extra := ""
+	if name == "Mina" and not quest_flags.turnip_delivery:
+		extra = "\n\n[Quest] " + n.quest + "\nProgress: %d / 3 turnips" % int(inventory.get("Turnip",0))
+		if int(inventory.get("Turnip",0)) >= 3:
+			inventory["Turnip"] -= 3
+			inventory["Seeds"] += 12
+			quest_flags.turnip_delivery = true
+			gold += 100
+			extra += "\n\n[Completed] Mina gave you 12 seeds and 100 gold!"
+	elif name == "Farhad" and not quest_flags.bridge_wood:
+		extra = "\n\n[Quest] " + n.quest + "\nProgress: %d / 10 wood" % int(inventory.get("Wood",0))
+		if int(inventory.get("Wood",0)) >= 10:
+			inventory["Wood"] -= 10
+			quest_flags.bridge_wood = true
+			gold += 250
+			extra += "\n\n[Completed] The bridge is repaired! Reward: 250 gold."
+	else:
+		extra = "\n\nFriendship: %d hearts" % int(friendship[name])
+	_show_panel(name+" • "+n.job, n.line+extra+"\n\nPress E to greet again or close this panel.")
+
+func _animal_action(animal: Dictionary) -> void:
+	if not animal.fed:
+		animal.fed = true
+		_say("%s fed. Happy animals make better products." % animal.kind)
+	elif animal.ready:
+		var product := "Egg" if animal.kind == "Chicken" else "Milk"
+		inventory[product] = int(inventory.get(product,0))+1
+		animal.ready = false
+		_say("Collected fresh %s!" % product)
+	else:
+		_say("This animal is content. Come back tomorrow for another product.")
+
+func _open_shop() -> void:
+	_show_panel("Mina's General Store","[b]SEEDS & SUPPLIES[/b]\nTurnip Seeds — 15g each (buy 5)\nPotato Seeds — 28g each (buy 5)\nTomato Seeds — 35g each (buy 5)\n\nYou have %d gold.\n\nShop is open 08:00–18:00.\nInteract again near Mina to buy a bundle." % gold)
+
+func _open_shipping_bin() -> void:
+	var total := 0
+	for crop in CROP_DATA:
+		var amount := int(inventory.get(crop,0))
+		total += amount * int(CROP_DATA[crop].sell)
+		inventory[crop] = 0
+	total += int(inventory.get("Egg",0))*35 + int(inventory.get("Milk",0))*80 + int(inventory.get("Fish",0))*55
+	inventory["Egg"] = 0
+	inventory["Milk"] = 0
+	inventory["Fish"] = 0
+	gold += total
+	_show_panel("Shipping Crate","Sold your farm goods for [color=gold]%d gold[/color].\n\nYour new balance: %d gold.\nThe market pays more for seasonal produce." % [total,gold])
+
+func _use_bed() -> void:
+	_show_panel("Farmhouse","The old wooden house is quiet and warm.\n\n[b]Rest until morning?[/b]\nYour energy will be restored and crops will grow.")
+	# Confirming with E while this panel is open is handled by the panel action.
+
+func _end_day() -> void:
+	day += 1
+	hour = 6.0
+	energy = 100.0
+	weather = WEATHER[randi_range(0,2)]
+	if day % 29 == 0:
+		season_index = (season_index+1)%4
+	for key in plots:
+		var p: Dictionary = plots[key]
+		if p.state == "growing":
+			if p.watered or weather == "Rainy":
+				p.growth = int(p.growth)+1
+				if p.growth >= int(CROP_DATA[p.crop].days):
+					p.state = "harvest"
+			p.watered = false
+		plots[key] = p
+	for a in animal_states:
+		a.fed = false
+		a.ready = true
+	_save_game()
+	_say("A new day begins. The valley is full of possibility.")
+
+func _show_panel(title: String, body: String) -> void:
+	active_panel = title
+	hud.show_panel(title,body)
+
+func _close_panel() -> void:
+	active_panel = ""
+	hud.hide_panel()
+
+func _open_inventory() -> void:
+	var body := "[b]BACKPACK[/b]\n"
+	for item in inventory:
+		body += "%s  ×  %d\n" % [item, int(inventory[item])]
+	body += "\n[b]QUEST JOURNAL[/b]\n• Mina: Deliver 3 turnips — %s\n• Farhad: Gather 10 wood — %s\n• Yasmin: Restore the community garden — %s" % ["Complete" if quest_flags.turnip_delivery else "In progress","Complete" if quest_flags.bridge_wood else "In progress","Complete" if quest_flags.garden_restore else "In progress"]
+	_show_panel("Backpack & Journal",body)
+
+func _open_pause() -> void:
+	_show_panel("Paused","[b]HARVEST ZANJAN[/b]\nA valley rebuilt one season at a time.\n\nWASD / arrows — Move\nE / Space — Interact / use tool\n1–4 — Select tool\nTab — Backpack & journal\nEsc — Close\n\nF5 — Save game")
+
+func _say(value: String) -> void:
+	message = value
+	hud.set_message(message)
+
+func _update_hud() -> void:
+	var h := int(floor(hour)) % 24
+	var m := int((hour-floor(hour))*60)
+	var clock := "%02d:%02d" % [h,m]
+	hud.update_status(day,SEASONS[season_index],clock,gold,energy,weather)
+
+func _draw() -> void:
+	_draw_world()
+	_draw_player()
+	_draw_foreground_details()
+
+func _draw_world() -> void:
+	draw_rect(Rect2(Vector2.ZERO,WORLD),Color("#719b62"))
+	# layered meadow texture
+	for x in range(0,int(WORLD.x),96):
+		for y in range(0,int(WORLD.y),96):
+			var seed_value := abs(hash(Vector2i(x,y))) % 100
+			if seed_value < 34:
+				draw_circle(Vector2(x+seed_value%50,y+(seed_value*3)%50),2.2,Color("#8fb477",0.55))
+	# paths
+	draw_rect(Rect2(0,690,WORLD.x,112),Color("#c6a879"))
+	draw_rect(Rect2(430,0,100,1200),Color("#c6a879"))
+	draw_rect(Rect2(430,730,1050,32),Color("#d8bd91"))
+	# farm plots and farmhouse
+	_draw_building(Rect2(570,530,250,180),"HOME",Color("#b96f48"))
+	_draw_building(Rect2(360,270,180,140),"GENERAL STORE",Color("#b7794d"))
+	_draw_building(Rect2(800,270,180,140),"FORGE",Color("#666b70"))
+	_draw_building(Rect2(1220,350,190,150),"HERBAL HOUSE",Color("#d1b27b"))
+	_draw_building(Rect2(600,820,170,130),"OLD SCHOOL",Color("#bd8958"))
+	_draw_building(Rect2(1040,1050,190,150),"WORKSHOP",Color("#8b6650"))
+	_draw_building(Rect2(1550,850,170,130),"FISHER HUT",Color("#9b7650"))
+	# garden soil
+	for x in range(560,930,64):
+		for y in range(740,1000,64):
+			var key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
+			var p: Dictionary = plots.get(key,{})
+			draw_rect(Rect2(x-23,y-23,46,46),Color("#76503a") if not p.is_empty() else Color("#a8784f"))
+			draw_rect(Rect2(x-20,y-20,40,40),Color("#8c6042") if not p.is_empty() else Color("#bd9063"))
+			if not p.is_empty():
+				if p.state == "tilled":
+					draw_line(Vector2(x-14,y-7),Vector2(x+14,y-7),Color("#553b2e"),3)
+					draw_line(Vector2(x-14,y+3),Vector2(x+14,y+3),Color("#553b2e"),3)
+				else:
+					_draw_crop(Vector2(x,y),p)
+	# river
+	draw_polygon(PackedVector2Array([Vector2(1730,0),Vector2(1860,0),Vector2(1800,390),Vector2(1910,710),Vector2(1790,1040),Vector2(1890,1300),Vector2(1780,1600),Vector2(1640,1600),Vector2(1730,1280),Vector2(1640,1030),Vector2(1740,710),Vector2(1630,400)]),Color("#4e9eaf"))
+	for i in range(18):
+		var yy := float(i)*85+25
+		draw_line(Vector2(1690,yy),Vector2(1800,yy+22),Color("#9bd3d0",0.55),3)
+	# fences and orchard
+	for x in range(1260,1580,48):
+		draw_rect(Rect2(x,760,8,90),Color("#745038"))
+		draw_line(Vector2(x-4,785),Vector2(x+14,785),Color("#c59a65"),5)
+		draw_line(Vector2(x-4,820),Vector2(x+14,820),Color("#c59a65"),5)
+	for pos in [Vector2(260,960),Vector2(330,1020),Vector2(420,1040),Vector2(1800,260),Vector2(1940,360),Vector2(2000,520)]:
+		_draw_tree(pos)
+	# signs and flower clusters
+	_draw_sign(Vector2(560,690),"FARM")
+	_draw_sign(Vector2(480,455),"SHOP")
+	for i in range(28):
+		var px := 100 + (i*173)%2050
+		var py := 80 + (i*97)%1400
+		if not Rect2(550,720,400,310).has_point(Vector2(px,py)):
+			draw_circle(Vector2(px,py),3,Color("#f4d28a"))
+			draw_circle(Vector2(px+4,py+2),2,Color("#d98285"))
+
+func _draw_building(r: Rect2, label: String, wall: Color) -> void:
+	draw_rect(Rect2(r.position.x+8,r.position.y+10,r.size.x,r.size.y),Color(0,0,0,0.20))
+	draw_rect(r,wall)
+	draw_rect(Rect2(r.position.x,r.position.y,r.size.x,26),wall.darkened(0.18))
+	var roof := PackedVector2Array([Vector2(r.position.x-14,r.position.y+28),Vector2(r.position.x+r.size.x*0.5,r.position.y-38),Vector2(r.position.x+r.size.x+14,r.position.y+28)])
+	draw_colored_polygon(roof,wall.darkened(0.42))
+	draw_line(roof[0],roof[1],wall.lightened(0.15),5)
+	draw_line(roof[1],roof[2],wall.lightened(0.15),5)
+	draw_rect(Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-65,42,65),Color("#513a2c"))
+	draw_circle(Vector2(r.position.x+r.size.x*0.43+32,r.position.y+r.size.y-32),3,Color("#f3d28b"))
+	draw_rect(Rect2(r.position.x+24,r.position.y+55,40,36),Color("#b9d7c8"))
+	draw_rect(Rect2(r.position.x+r.size.x-64,r.position.y+55,40,36),Color("#b9d7c8"))
+	draw_line(Vector2(r.position.x+44,r.position.y+55),Vector2(r.position.x+44,r.position.y+91),Color("#f2e7c7"),3)
+	draw_line(Vector2(r.position.x+24,r.position.y+73),Vector2(r.position.x+64,r.position.y+73),Color("#f2e7c7"),3)
+	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+10,r.position.y+r.size.y+20),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
+
+func _draw_tree(p: Vector2) -> void:
+	draw_ellipse(p+Vector2(4,28),Vector2(28,10),Color(0,0,0,0.18))
+	draw_rect(Rect2(p.x-6,p.y-2,12,42),Color("#76513a"))
+	draw_circle(p+Vector2(0,-12),31,Color("#386e48"))
+	draw_circle(p+Vector2(-17,-2),21,Color("#4e8950"))
+	draw_circle(p+Vector2(18,-3),22,Color("#5c9854"))
+	draw_circle(p+Vector2(-9,-25),13,Color("#80ae5e"))
+
+func _draw_sign(p: Vector2, text: String) -> void:
+	draw_rect(Rect2(p.x-3,p.y,6,36),Color("#765039"))
+	draw_rect(Rect2(p.x-30,p.y-16,60,24),Color("#a77a4c"))
+	draw_string(ThemeDB.fallback_font,p+Vector2(-23,1),text,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#fff0d3"))
+
+func _draw_crop(p: Vector2, plot: Dictionary) -> void:
+	var growth := int(plot.growth)
+	if plot.state == "harvest":
+		draw_circle(p+Vector2(0,-12),14,Color("#4c9a4f"))
+		draw_circle(p+Vector2(-10,-3),10,Color("#e8a43d"))
+		draw_circle(p+Vector2(10,-2),10,Color("#e8a43d"))
+	else:
+		var height := 8+growth*4
+		draw_line(p+Vector2(0,12),p+Vector2(0,12-height),Color("#3d8248"),4)
+		draw_line(p+Vector2(0,2),p+Vector2(-10,-5-height),Color("#5d9d4e"),3)
+		draw_line(p+Vector2(0,1),p+Vector2(10,-5-height),Color("#5d9d4e"),3)
+		if growth >= 2:
+			draw_circle(p+Vector2(0,-height-4),5,Color("#f0c86c"))
+
+func _draw_player() -> void:
+	# Soft shadow and detailed little farmer sprite, drawn as layered shapes.
+	draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
+	draw_circle(player_pos+Vector2(0,-4),13,Color("#efc69b"))
+	draw_rect(Rect2(player_pos.x-13,player_pos.y-3,26,23),Color("#527e73"))
+	draw_rect(Rect2(player_pos.x-13,player_pos.y+14,10,12),Color("#4b4d62"))
+	draw_rect(Rect2(player_pos.x+3,player_pos.y+14,10,12),Color("#4b4d62"))
+	draw_rect(Rect2(player_pos.x-16,player_pos.y-13,32,7),Color("#b77c43"))
+	draw_rect(Rect2(player_pos.x-10,player_pos.y-21,20,10),Color("#c58c4d"))
+	draw_circle(player_pos+Vector2(-4,-5),2,Color("#3b302b"))
+	draw_circle(player_pos+Vector2(4,-5),2,Color("#3b302b"))
+	draw_line(player_pos+Vector2(-5,5),player_pos+Vector2(5,5),Color("#9a5d4c"),1)
+
+func _draw_foreground_details() -> void:
+	for n in NPCS:
+		var p: Vector2 = n.pos
+		draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
+		draw_circle(p+Vector2(0,-4),10,Color("#eac39a"))
+		draw_rect(Rect2(p.x-11,p.y+5,22,22),Color("#%06x" % (abs(hash(n.name))%0xffffff)))
+		draw_rect(Rect2(p.x-13,p.y-13,26,7),Color("#79583f"))
+		draw_string(ThemeDB.fallback_font,p+Vector2(-24,-23),n.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
+	for a in animal_states:
+		var p: Vector2 = a.pos
+		if a.kind == "Chicken":
+			draw_ellipse(p+Vector2(0,8),Vector2(13,7),Color("#f1e4c8"))
+			draw_circle(p+Vector2(10,-1),7,Color("#fff4d8"))
+			draw_circle(p+Vector2(13,-3),2,Color("#3c342a"))
+			draw_circle(p+Vector2(10,-8),3,Color("#d45e4c"))
+			draw_line(p+Vector2(-4,13),p+Vector2(-4,19),Color("#d58a45"),2)
+			draw_line(p+Vector2(5,13),p+Vector2(5,19),Color("#d58a45"),2)
+		else:
+			draw_ellipse(p,Vector2(19,12),Color("#e8e1d1"))
+			draw_circle(p+Vector2(15,-9),9,Color("#e8e1d1"))
+			draw_circle(p+Vector2(18,-11),2,Color("#332f2b"))
+			draw_line(p+Vector2(-10,9),p+Vector2(-10,19),Color("#66574b"),3)
+			draw_line(p+Vector2(8,9),p+Vector2(8,19),Color("#66574b"),3)
+		if a.ready:
+			draw_circle(p+Vector2(0,-27),4,Color("#f4d36c"))
+
+func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	draw_set_transform(center,0,radius)
+	draw_circle(Vector2.ZERO,1,color)
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+
+func _save_game() -> void:
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"animals":animal_states}
+	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+		f.close()
+
+func _load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH): return
+	var f := FileAccess.open(SAVE_PATH,FileAccess.READ)
+	if not f: return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY: return
+	player_pos = Vector2(parsed.get("player_pos",[730,780])[0],parsed.get("player_pos",[730,780])[1])
+	day = int(parsed.get("day",1))
+	season_index = int(parsed.get("season",0))
+	hour = float(parsed.get("hour",7.0))
+	gold = int(parsed.get("gold",180))
+	energy = float(parsed.get("energy",100))
+	weather = str(parsed.get("weather","Sunny"))
+	inventory = parsed.get("inventory",inventory)
+	plots = parsed.get("plots",{})
+	friendship = parsed.get("friendship",friendship)
+	quest_flags = parsed.get("quest_flags",quest_flags)
+	animal_states = parsed.get("animals",animal_states)
+	if has_node("Camera2D"): $Camera2D.position = player_pos
