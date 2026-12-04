@@ -82,9 +82,6 @@ func _process(delta: float) -> void:
 		_update_hud()
 		return
 	_handle_movement(delta)
-	if Input.is_key_pressed(KEY_F5):
-		_save_game()
-		_say("Game saved safely.")
 	hour += delta * 0.018
 	if hour >= 24.0:
 		_end_day()
@@ -500,6 +497,15 @@ func _draw_player() -> void:
 	draw_texture_rect(FARMER_TEXTURE,Rect2(player_pos+Vector2(-24,-43),Vector2(48,72)),false)
 
 func _draw_foreground_details() -> void:
+	for node in resource_nodes:
+		var rp: Vector2 = node.pos
+		if node.kind == "Stone":
+			draw_ellipse_placeholder(rp)
+		elif node.kind == "Herb":
+			draw_line(rp+Vector2(0,10),rp+Vector2(-3,-8),Color("#4b8a4c"),3)
+			draw_line(rp+Vector2(0,10),rp+Vector2(7,-7),Color("#4b8a4c"),3)
+			draw_circle(rp+Vector2(-4,-9),4,Color("#d9b4ce"))
+			draw_circle(rp+Vector2(8,-8),4,Color("#d9b4ce"))
 	var palette := [Color("#fff0cf"),Color("#e7d8bd"),Color("#f3d9b5"),Color("#dce7cf")]
 	for i in range(NPCS.size()):
 		var n: Dictionary = NPCS[i]
@@ -516,6 +522,11 @@ func _draw_foreground_details() -> void:
 			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false)
 		if a.ready:
 			draw_circle(p+Vector2(0,-32),4,Color("#f4d36c"))
+
+func draw_ellipse_placeholder(center: Vector2) -> void:
+	_draw_ellipse(center+Vector2(0,7),Vector2(17,9),Color("#858b88"))
+	draw_polygon(PackedVector2Array([center+Vector2(-14,4),center+Vector2(-5,-10),center+Vector2(7,-13),center+Vector2(16,3)]),Color("#aeb6ae"))
+	draw_line(center+Vector2(-7,-3),center+Vector2(6,-6),Color("#d6dbd0"),2)
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_set_transform(center,0,radius)
