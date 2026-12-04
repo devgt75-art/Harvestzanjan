@@ -367,7 +367,7 @@ func _draw_building(r: Rect2, label: String, wall: Color) -> void:
 	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+10,r.position.y+r.size.y+20),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_tree(p: Vector2) -> void:
-	draw_ellipse(p+Vector2(4,28),Vector2(28,10),Color(0,0,0,0.18))
+	_draw_ellipse(p+Vector2(4,28),Vector2(28,10),Color(0,0,0,0.18))
 	draw_rect(Rect2(p.x-6,p.y-2,12,42),Color("#76513a"))
 	draw_circle(p+Vector2(0,-12),31,Color("#386e48"))
 	draw_circle(p+Vector2(-17,-2),21,Color("#4e8950"))
@@ -395,7 +395,7 @@ func _draw_crop(p: Vector2, plot: Dictionary) -> void:
 
 func _draw_player() -> void:
 	# Soft shadow and detailed little farmer sprite, drawn as layered shapes.
-	draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
+	_draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
 	draw_circle(player_pos+Vector2(0,-4),13,Color("#efc69b"))
 	draw_rect(Rect2(player_pos.x-13,player_pos.y-3,26,23),Color("#527e73"))
 	draw_rect(Rect2(player_pos.x-13,player_pos.y+14,10,12),Color("#4b4d62"))
@@ -409,7 +409,7 @@ func _draw_player() -> void:
 func _draw_foreground_details() -> void:
 	for n in NPCS:
 		var p: Vector2 = n.pos
-		draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
+		_draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
 		draw_circle(p+Vector2(0,-4),10,Color("#eac39a"))
 		draw_rect(Rect2(p.x-11,p.y+5,22,22),Color("#%06x" % (abs(hash(n.name))%0xffffff)))
 		draw_rect(Rect2(p.x-13,p.y-13,26,7),Color("#79583f"))
@@ -417,14 +417,14 @@ func _draw_foreground_details() -> void:
 	for a in animal_states:
 		var p: Vector2 = a.pos
 		if a.kind == "Chicken":
-			draw_ellipse(p+Vector2(0,8),Vector2(13,7),Color("#f1e4c8"))
+			_draw_ellipse(p+Vector2(0,8),Vector2(13,7),Color("#f1e4c8"))
 			draw_circle(p+Vector2(10,-1),7,Color("#fff4d8"))
 			draw_circle(p+Vector2(13,-3),2,Color("#3c342a"))
 			draw_circle(p+Vector2(10,-8),3,Color("#d45e4c"))
 			draw_line(p+Vector2(-4,13),p+Vector2(-4,19),Color("#d58a45"),2)
 			draw_line(p+Vector2(5,13),p+Vector2(5,19),Color("#d58a45"),2)
 		else:
-			draw_ellipse(p,Vector2(19,12),Color("#e8e1d1"))
+			_draw_ellipse(p,Vector2(19,12),Color("#e8e1d1"))
 			draw_circle(p+Vector2(15,-9),9,Color("#e8e1d1"))
 			draw_circle(p+Vector2(18,-11),2,Color("#332f2b"))
 			draw_line(p+Vector2(-10,9),p+Vector2(-10,19),Color("#66574b"),3)
@@ -432,13 +432,13 @@ func _draw_foreground_details() -> void:
 		if a.ready:
 			draw_circle(p+Vector2(0,-27),4,Color("#f4d36c"))
 
-func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+func __draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_set_transform(center,0,radius)
 	draw_circle(Vector2.ZERO,1,color)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func _save_game() -> void:
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"animals":animal_states}
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -462,5 +462,4 @@ func _load_game() -> void:
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
 	quest_flags = parsed.get("quest_flags",quest_flags)
-	animal_states = parsed.get("animals",animal_states)
 	if has_node("Camera2D"): $Camera2D.position = player_pos
