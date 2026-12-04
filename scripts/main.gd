@@ -1240,37 +1240,90 @@ func _draw_player() -> void:
 func _draw_foreground_details() -> void:
 	if interior_id != "":
 		return
+	# Gatherable resources use distinct silhouettes and readable highlights.
 	for node in resource_nodes:
 		var rp: Vector2 = node.pos
-		if node.kind == "Stone":
-			draw_ellipse_placeholder(rp)
-		elif node.kind == "Herb":
-			draw_line(rp+Vector2(0,10),rp+Vector2(-3,-8),Color("#4b8a4c"),3)
-			draw_line(rp+Vector2(0,10),rp+Vector2(7,-7),Color("#4b8a4c"),3)
-			draw_circle(rp+Vector2(-4,-9),4,Color("#d9b4ce"))
-			draw_circle(rp+Vector2(8,-8),4,Color("#d9b4ce"))
-	var palette := [Color("#fff0cf"),Color("#e7d8bd"),Color("#f3d9b5"),Color("#dce7cf")]
+		match str(node.kind):
+			"Stone":
+				_draw_ellipse(rp+Vector2(0,8),Vector2(18,9),Color(0,0,0,0.18))
+				draw_colored_polygon(PackedVector2Array([rp+Vector2(-16,5),rp+Vector2(-11,-9),rp+Vector2(0,-17),rp+Vector2(15,-7),rp+Vector2(18,6)]),Color("#8b9691"))
+				draw_line(rp+Vector2(-8,-7),rp+Vector2(0,-14),Color("#d2d8ca"),3)
+			"Herb":
+				for j in range(3):
+					var stem := rp+Vector2((j-1)*7,8)
+					draw_line(stem,stem+Vector2((j-1)*4,-19),Color("#3d7545"),3)
+					draw_circle(stem+Vector2((j-1)*4,-19),4,Color("#d9b4ce"))
+					draw_circle(stem+Vector2((j-1)*4+4,-13),3,Color("#f0d18a"))
+	var tick := float(Time.get_ticks_msec())/1000.0
 	for i in range(NPCS.size()):
 		var n: Dictionary = NPCS[i]
 		var p: Vector2 = n.pos
-		_draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
-		_draw_modular_character(p,i+1,Vector2(56,56))
-		draw_string(ThemeDB.fallback_font,p+Vector2(-27,-39),n.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
-	for a in animal_states:
-		var p: Vector2 = a.pos
-		_draw_ellipse(p+Vector2(0,12),Vector2(19,6),Color(0,0,0,0.18))
-		if a.kind == "Chicken":
-			draw_texture_rect(CHICKEN_TEXTURE,Rect2(p+Vector2(-25,-22),Vector2(50,40)),false)
-		elif a.kind == "Sheep":
-			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false,Color("#eee9df"))
-		elif a.kind == "Goat":
-			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false,Color("#b9a17c"))
-		else:
-			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false)
-		if int(a.get("affection",0)) >= 5:
-			draw_string(ThemeDB.fallback_font,p+Vector2(13,-28),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#e98b9c"))
-		if a.ready:
-			draw_circle(p+Vector2(0,-32),4,Color("#f4d36c"))
+		var bob := sin(tick*2.2+float(i))*1.6
+		_draw_ellipse(p+Vector2(0,19),Vector2(15,6),Color(0,0,0,0.22))
+		_draw_modular_character(p+Vector2(0,bob),i+1,Vector2(60,60))
+		# NPC nameplate with dark backing for readability.
+		var name_size := ThemeDB.fallback_font.get_string_size(str(n.name),HORIZONTAL_ALIGNMENT_LEFT,-1,11)
+		draw_rect(Rect2(p.x-name_size.x*0.5-5,p.y-52,name_size.x+10,17),Color("#25372e",0.82))
+		draw_string(ThemeDB.fallback_font,Vector2(p.x-name_size.x*0.5,p.y-39),str(n.name),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
+	for i in range(animal_states.size()):
+		_draw_livestock(animal_states[i],i,tick)
+
+
+func _draw_livestock(animal: Dictionary, index: int, tick: float) -> void:
+	var p: Vector2 = animal.pos
+	var bob := sin(tick*3.0+float(index)*1.7)*1.8
+	var kind := str(animal.kind)
+	_draw_ellipse(p+Vector2(0,14),Vector2(23,8),Color(0,0,0,0.20))
+	if kind == "Chicken":
+		# Small hen: feather body, wing, comb, beak and feet.
+		draw_ellipse(p+Vector2(0,bob),Vector2(20,14),Color("#f0e5c9"))
+		draw_ellipse(p+Vector2(-5,-2+bob),Vector2(11,9),Color("#fff4dc"))
+		draw_circle(p+Vector2(13,-9+bob),8,Color("#f4e7ca"))
+		draw_circle(p+Vector2(10,-17+bob),3,Color("#c94e45"))
+		draw_colored_polygon(PackedVector2Array([p+Vector2(20,-10+bob),p+Vector2(29,-7+bob),p+Vector2(20,-4+bob)]),Color("#e59a43"))
+		draw_circle(p+Vector2(15,-11+bob),1.8,Color("#292b28"))
+		draw_line(p+Vector2(-5,10+bob),p+Vector2(-6,17+bob),Color("#bd8242"),2)
+		draw_line(p+Vector2(7,10+bob),p+Vector2(8,17+bob),Color("#bd8242"),2)
+	elif kind == "Cow":
+		# Broad dairy cow with patches, muzzle, horns and four legs.
+		draw_ellipse(p+Vector2(0,bob),Vector2(30,18),Color("#f0eadc"))
+		draw_ellipse(p+Vector2(-12,-4+bob),Vector2(10,8),Color("#62534a"))
+		draw_ellipse(p+Vector2(12,5+bob),Vector2(9,7),Color("#62534a"))
+		draw_ellipse(p+Vector2(25,-5+bob),Vector2(12,11),Color("#f0eadc"))
+		draw_ellipse(p+Vector2(33,0+bob),Vector2(8,6),Color("#d58f83"))
+		draw_line(p+Vector2(19,-13+bob),p+Vector2(15,-21+bob),Color("#d5c7a6"),3)
+		draw_line(p+Vector2(29,-14+bob),p+Vector2(33,-21+bob),Color("#d5c7a6"),3)
+		for lx in [-18,-5,12,22]:
+			draw_line(p+Vector2(lx,12+bob),p+Vector2(lx,24+bob),Color("#e8dfd0"),5)
+			draw_line(p+Vector2(lx,22+bob),p+Vector2(lx,25+bob),Color("#62534a"),3)
+		draw_circle(p+Vector2(28,-8+bob),1.8,Color("#252724"))
+	elif kind == "Sheep":
+		# Fleece built from overlapping wool puffs, dark face and hooves.
+		for puff in [Vector2(-18,0),Vector2(-8,-8),Vector2(5,-9),Vector2(17,-2),Vector2(9,8),Vector2(-7,9),Vector2(0,0)]:
+			draw_circle(p+puff+Vector2(0,bob),10,Color("#f1eadb"))
+			draw_arc(p+puff+Vector2(0,bob),8,0.2,5.4,12,Color("#cfc6b5"),1.4)
+		draw_ellipse(p+Vector2(23,-3+bob),Vector2(8,10),Color("#514b48"))
+		draw_circle(p+Vector2(26,-7+bob),1.5,Color("#fff4dc"))
+		for lx in [-12,9]:
+			draw_line(p+Vector2(lx,10+bob),p+Vector2(lx,20+bob),Color("#5b5148"),3)
+	elif kind == "Goat":
+		# Lean goat with long ears, short horns and a small beard.
+		draw_ellipse(p+Vector2(0,bob),Vector2(25,13),Color("#b79a76"))
+		draw_ellipse(p+Vector2(23,-7+bob),Vector2(9,11),Color("#c6ad8c"))
+		draw_line(p+Vector2(18,-15+bob),p+Vector2(14,-25+bob),Color("#6b5744"),3)
+		draw_line(p+Vector2(27,-15+bob),p+Vector2(31,-24+bob),Color("#6b5744"),3)
+		draw_line(p+Vector2(18,-6+bob),p+Vector2(8,-18+bob),Color("#8b6b52"),4)
+		draw_line(p+Vector2(28,-6+bob),p+Vector2(39,-16+bob),Color("#8b6b52"),4)
+		draw_colored_polygon(PackedVector2Array([p+Vector2(20,2+bob),p+Vector2(25,14+bob),p+Vector2(29,2+bob)]),Color("#8b6b52"))
+		draw_circle(p+Vector2(26,-10+bob),1.6,Color("#292724"))
+		for lx in [-13,10]:
+			draw_line(p+Vector2(lx,8+bob),p+Vector2(lx,21+bob),Color("#7b624b"),4)
+	else:
+		draw_ellipse(p+Vector2(0,bob),Vector2(20,13),Color("#c8b99c"))
+	if int(animal.get("affection",0)) >= 5:
+		draw_string(ThemeDB.fallback_font,p+Vector2(17,-29+bob),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#e98b9c"))
+	if bool(animal.get("ready",false)):
+		draw_circle(p+Vector2(0,-34+bob),4,Color("#f4d36c"))
 
 func draw_ellipse_placeholder(center: Vector2) -> void:
 	_draw_ellipse(center+Vector2(0,7),Vector2(17,9),Color("#858b88"))
