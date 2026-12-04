@@ -450,7 +450,12 @@ func _upgrade_tools() -> void:
 	if int(inventory.get("Iron Bar",0)) < iron_needed: missing.append("%d Iron Bars" % (iron_needed-int(inventory.get("Iron Bar",0))))
 	if int(inventory.get("Crystal",0)) < crystal_needed: missing.append("%d Crystals" % (crystal_needed-int(inventory.get("Crystal",0))))
 	if not missing.is_empty():
-		_say("Upgrade materials missing: " + ", ".join(missing) + ".")
+		var missing_text := ""
+		for item in missing:
+			if missing_text != "":
+				missing_text += ", "
+			missing_text += item
+		_say("Upgrade materials missing: " + missing_text + ".")
 		_open_forge()
 		return
 	gold -= cost
