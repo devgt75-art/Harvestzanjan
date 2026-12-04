@@ -32,36 +32,57 @@ func _panel_style(color: Color, border: Color) -> StyleBoxFlat:
 	s.bg_color = color
 	s.border_color = border
 	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.content_margin_left = 12
-	s.content_margin_right = 12
-	s.content_margin_top = 8
-	s.content_margin_bottom = 8
+	s.set_corner_radius_all(12)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	s.shadow_color = Color(0,0,0,0.28)
+	s.shadow_size = 7
+	s.shadow_offset = Vector2(0,3)
 	return s
 
 func _build_top_bar() -> void:
 	var bar := PanelContainer.new()
 	bar.position = Vector2(14, 12)
-	bar.size = Vector2(390, 58)
-	bar.add_theme_stylebox_override("panel", _panel_style(Color(0.10,0.16,0.13,0.94), Color(0.78,0.68,0.43)))
+	bar.size = Vector2(430, 76)
+	bar.add_theme_stylebox_override("panel", _panel_style(Color(0.075,0.12,0.095,0.96), Color("#d5b875")))
 	root.add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	bar.add_child(row)
+	var emblem := Label.new()
+	emblem.text = "✦"
+	emblem.add_theme_font_size_override("font_size",30)
+	emblem.add_theme_color_override("font_color",Color("#e7bd72"))
+	row.add_child(emblem)
 	top_label = Label.new()
-	top_label.add_theme_color_override("font_color", Color(0.98,0.91,0.72))
-	top_label.add_theme_font_size_override("font_size", 17)
-	bar.add_child(top_label)
+	top_label.add_theme_color_override("font_color", Color("#fff0cf"))
+	top_label.add_theme_font_size_override("font_size", 16)
+	top_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(top_label)
 
 func _build_tools() -> void:
+	var wrap := PanelContainer.new()
+	wrap.position = Vector2(14,96)
+	wrap.add_theme_stylebox_override("panel",_panel_style(Color(0.055,0.09,0.075,0.88),Color("#8e8057")))
+	root.add_child(wrap)
 	var box := HBoxContainer.new()
-	box.position = Vector2(14, 82)
-	box.add_theme_constant_override("separation", 6)
-	root.add_child(box)
-	var names := ["1  Hoe", "2  Water", "3  Seeds", "4  Pickaxe"]
+	box.add_theme_constant_override("separation",6)
+	wrap.add_child(box)
+	var names := ["1  Hoe","2  Water","3  Seeds","4  Pickaxe"]
 	for i in range(names.size()):
 		var b := Button.new()
 		b.text = names[i]
-		b.custom_minimum_size = Vector2(92, 38)
-		b.add_theme_font_size_override("font_size", 13)
-		b.add_theme_stylebox_override("normal", _panel_style(Color(0.13,0.20,0.16,0.94), Color(0.55,0.62,0.43)))
+		b.custom_minimum_size = Vector2(94,40)
+		b.add_theme_font_size_override("font_size",13)
+		b.add_theme_color_override("font_color",Color("#f8efd9"))
+		b.add_theme_color_override("font_hover_color",Color("#fff7df"))
+		b.add_theme_stylebox_override("normal",_panel_style(Color("#263c30"),Color("#697c57")))
+		b.add_theme_stylebox_override("hover",_panel_style(Color("#3d5941"),Color("#e0c17a")))
+		b.add_theme_stylebox_override("pressed",_panel_style(Color("#76563a"),Color("#f2d18a")))
+		b.add_theme_stylebox_override("focus",_panel_style(Color("#263c30"),Color("#e0c17a")))
 		b.pressed.connect(func(): tool_selected.emit(i))
 		box.add_child(b)
 		tool_buttons.append(b)
@@ -88,17 +109,20 @@ func _build_message() -> void:
 
 func _build_action_button() -> void:
 	action_button = Button.new()
-	action_button.text = "Interact  [E]"
+	action_button.text = "✦  INTERACT  [E]"
 	action_button.anchor_left = 1.0
 	action_button.anchor_right = 1.0
 	action_button.anchor_top = 1.0
 	action_button.anchor_bottom = 1.0
-	action_button.offset_left = -160
+	action_button.offset_left = -176
 	action_button.offset_right = -18
-	action_button.offset_top = -142
+	action_button.offset_top = -148
 	action_button.offset_bottom = -88
-	action_button.add_theme_font_size_override("font_size", 15)
-	action_button.add_theme_stylebox_override("normal", _panel_style(Color(0.48,0.29,0.15,0.96), Color(0.95,0.78,0.43)))
+	action_button.add_theme_font_size_override("font_size",15)
+	action_button.add_theme_color_override("font_color",Color("#fff0cf"))
+	action_button.add_theme_stylebox_override("normal",_panel_style(Color("#62452d",0.97),Color("#edc879")))
+	action_button.add_theme_stylebox_override("hover",_panel_style(Color("#805a37",0.98),Color("#ffe3a2")))
+	action_button.add_theme_stylebox_override("pressed",_panel_style(Color("#3f5b42",0.98),Color("#d5e0a7")))
 	action_button.pressed.connect(func(): action_pressed.emit("interact"))
 	root.add_child(action_button)
 
@@ -187,7 +211,7 @@ func set_tool(index: int) -> void:
 		tool_buttons[i].modulate = Color(1.0,0.88,0.60) if i == index else Color.WHITE
 
 func show_panel(title: String, body: String) -> void:
-	panel_title.text = title
+	panel_title.text = "✦  " + title + "  ✦"
 	panel_body.text = body
 	gift_button.visible = title.contains(" • ")
 	panel.visible = true
