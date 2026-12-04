@@ -168,14 +168,10 @@ func _on_hud_action(action: String) -> void:
 	match action:
 		"interact": _interact()
 		"close_panel": _close_panel()
-		"up": player_pos.y -= 36
-		"down": player_pos.y += 36
-		"left": player_pos.x -= 36
-		"right": player_pos.x += 36
-	if action in ["up","down","left","right"]:
-		player_pos.x = clampf(player_pos.x,70,WORLD.x-70)
-		player_pos.y = clampf(player_pos.y,70,WORLD.y-70)
-		$Camera2D.position = player_pos
+		"up": _move_touch(Vector2(0,-36))
+		"down": _move_touch(Vector2(0,36))
+		"left": _move_touch(Vector2(-36,0))
+		"right": _move_touch(Vector2(36,0))
 
 func _move_touch(offset: Vector2) -> void:
 	var next := player_pos + offset
@@ -349,7 +345,7 @@ func _mina_quest() -> void:
 		_show_panel("Mina's Request","Thank you again for helping the shop. The valley needs more people like you.")
 	elif int(inventory.get("Turnip",0)) >= 3:
 		inventory["Turnip"] -= 3
-		inventory["Seeds"] = int(inventory.get("Seeds",0)) + 12
+		inventory["Turnip Seeds"] = int(inventory.get("Turnip Seeds",0)) + 12
 		gold += 100
 		quest_flags.turnip_delivery = true
 		_show_panel("Request completed","Mina smiles. You delivered 3 turnips and received 12 seeds plus 100 gold.")
@@ -590,7 +586,8 @@ func _draw_river_bridge() -> void:
 	for y in [666,750]:
 		draw_line(Vector2(1618,y),Vector2(1940,y),Color("#694a32"),7)
 	for x in range(1625,1940,48):
-		draw_rect(Rect2(x, y if false else 660, 8, 18),Color("#694a32"))
+		draw_rect(Rect2(x,658,8,18),Color("#694a32"))
+		draw_rect(Rect2(x,742,8,18),Color("#694a32"))
 	if not quest_flags.river_path_open:
 		draw_string(ThemeDB.fallback_font,Vector2(1690,650),"BRIDGE CLOSED • 10 WOOD",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 	else:
