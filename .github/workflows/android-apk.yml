@@ -74,7 +74,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/HarvestZanjan.apk
+          set -o pipefail
+          godot --headless --verbose --path . --export-debug "Android" build/HarvestZanjan.apk 2>&1 | tee build/export.log
           test -s build/HarvestZanjan.apk
           ls -lh build/HarvestZanjan.apk
 
