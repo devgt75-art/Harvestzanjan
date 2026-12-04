@@ -57,9 +57,19 @@ func _make_hud() -> void:
 
 func _process(delta: float) -> void:
 	if active_panel != "":
+		if Input.is_key_pressed(KEY_ESCAPE) or Input.is_key_pressed(KEY_TAB):
+			_close_panel()
+		elif Input.is_key_pressed(KEY_B) and active_panel.begins_with("Mina"):
+			_buy_seeds()
+		elif Input.is_key_pressed(KEY_R) and active_panel == "Farmhouse":
+			_close_panel()
+			_end_day()
 		_update_hud()
 		return
 	_handle_movement(delta)
+	if Input.is_key_pressed(KEY_F5):
+		_save_game()
+		_say("Game saved safely.")
 	hour += delta * 0.018
 	if hour >= 24.0:
 		_end_day()
@@ -221,7 +231,15 @@ func _animal_action(animal: Dictionary) -> void:
 		_say("This animal is content. Come back tomorrow for another product.")
 
 func _open_shop() -> void:
-	_show_panel("Mina's General Store","[b]SEEDS & SUPPLIES[/b]\nTurnip Seeds — 15g each (buy 5)\nPotato Seeds — 28g each (buy 5)\nTomato Seeds — 35g each (buy 5)\n\nYou have %d gold.\n\nShop is open 08:00–18:00.\nInteract again near Mina to buy a bundle." % gold)
+	_show_panel("Mina's General Store","[b]SEEDS & SUPPLIES[/b]\nTurnip seed bundle (5) — 60g\n\nBalance: %d gold\nPress [b]B[/b] to buy a bundle of 5 turnip seeds.\nMina will stock new varieties as the seasons change." % gold)
+
+func _buy_seeds() -> void:
+	if gold < 60:
+		_say("You need 60 gold for a seed bundle.")
+		return
+	gold -= 60
+	inventory["Seeds"] = int(inventory.get("Seeds",0)) + 5
+	_show_panel("Purchase complete","Bought 5 turnip seeds for 60 gold.\nSeeds in backpack: %d\nGold remaining: %d" % [inventory["Seeds"],gold])
 
 func _open_shipping_bin() -> void:
 	var total := 0
@@ -432,7 +450,7 @@ func _draw_foreground_details() -> void:
 		if a.ready:
 			draw_circle(p+Vector2(0,-27),4,Color("#f4d36c"))
 
-func __draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_set_transform(center,0,radius)
 	draw_circle(Vector2.ZERO,1,color)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
