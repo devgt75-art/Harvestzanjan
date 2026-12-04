@@ -45,7 +45,7 @@ var energy := 100.0
 var selected_tool := 0
 var selected_crop := "Turnip"
 var weather := "Sunny"
-var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Seeds":8,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
+var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
 var plots: Dictionary = {}
 var animal_states := [{"kind":"Chicken","pos":Vector2(1390,830),"fed":false,"ready":true},{"kind":"Cow","pos":Vector2(1490,850),"fed":false,"ready":true},{"kind":"Chicken","pos":Vector2(1350,900),"fed":false,"ready":true}]
 var resource_nodes := [
@@ -228,6 +228,9 @@ func _use_tool(target: Vector2) -> void:
 			inventory[crop] = int(inventory.get(crop,0))+1
 			plots.erase(key)
 			_say("Harvested %s! A fresh crop for the market." % crop)
+		elif plot.state == "withered":
+			plots.erase(key)
+			_say("The withered crop was cleared. Prepare the soil again.")
 		else:
 			_say("This soil is already prepared.")
 	elif selected_tool == 1:
