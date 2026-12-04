@@ -16,6 +16,7 @@ const CROP_DATA := {
 	"Pumpkin":{"days":8,"season":[2],"sell":180,"color":Color("#e98a32")}
 }
 const TOOL_NAMES := ["Hoe", "Watering Can", "Seeds", "Hand"]
+const RECIPES := [{"name":"Herb Vegetable Stew","ingredients":{"Turnip":1,"Potato":1,"Herb":1},"energy":45,"description":"A warming garden stew."},{"name":"River Fish Soup","ingredients":{"Fish":1,"Herb":1},"energy":40,"description":"Fresh river fish simmered with herbs."},{"name":"Country Omelet","ingredients":{"Egg":1,"Milk":1},"energy":35,"description":"A fluffy farm-fresh omelet."},{"name":"Roasted Pumpkin","ingredients":{"Pumpkin":1},"energy":30,"description":"Sweet roasted pumpkin."},{"name":"Tomato Turnip Salad","ingredients":{"Tomato":1,"Turnip":1},"energy":25,"description":"A crisp garden salad."}]
 const PERSONAL_STORIES := {
 	"Mina":"Mina confides that she kept the store open through the valley's hardest winter because she promised her grandmother nobody would go hungry.",
 	"Reza":"Reza shows you his first handmade hammer. He hopes one day to teach a young apprentice the craft.",
@@ -146,8 +147,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_panel.begins_with("Mina"):
 				_mina_quest()
 		KEY_G:
-			if active_panel.contains(" • "):
+			if active_panel.contains(" • ") and not active_panel.ends_with("Gift received"):
 				_give_npc_gift()
+		KEY_V:
+			if active_panel == "Farmhouse Kitchen":
+				_cook_meal()
 		KEY_R:
 			if active_panel == "Farmhouse":
 				_close_panel()
@@ -300,7 +304,7 @@ func _interior_interact() -> void:
 				_open_workshop()
 				return
 			"farmhouse":
-				_use_bed()
+				_open_kitchen()
 				return
 	var details := {
 		"farmhouse":"A warm fireplace, a family table, and your grandfather's old journal.",
@@ -334,6 +338,34 @@ func _join_festival() -> void:
 	_show_panel(_festival_name(),"The town square is alive with music, food and lanterns.\n\nYou joined the villagers in celebrating %s!\n\nREWARDS\n• 150 gold\n• 1 Festival Keepsake\n• Friendship increased with Parisa and Mina\n\nCome back next season for the next festival." % _festival_name())
 	_save_game()
 
+func _open_kitchen() -> void:
+	var body := "FARMHOUSE KITCHEN\n\nPrepare a meal from ingredients in your backpack. Cooking restores energy immediately.\n\nAVAILABLE RECIPES\n"
+	for recipe in RECIPES:
+		var requirements := []
+		var ready := true
+		for item in recipe.ingredients:
+			requirements.append("%s × %d" % [item,recipe.ingredients[item]])
+			if int(inventory.get(item,0)) < int(recipe.ingredients[item]): ready = false
+		body += ("[READY] " if ready else "[NEED] ") + recipe.name + " — " + ", ".join(requirements) + " — +" + str(recipe.energy) + " energy\n"
+	body += "\nPress V to cook the first available recipe.\nThe farmhouse bed is near the lower part of the room; press E there to rest."
+	_show_panel("Farmhouse Kitchen",body)
+
+func _cook_meal() -> void:
+	for recipe in RECIPES:
+		var ready := true
+		for item in recipe.ingredients:
+			if int(inventory.get(item,0)) < int(recipe.ingredients[item]):
+				ready = false
+				break
+		if ready:
+			for item in recipe.ingredients:
+				inventory[item] = int(inventory.get(item,0))-int(recipe.ingredients[item])
+			energy = minf(100.0,energy+float(recipe.energy))
+			inventory[recipe.name] = int(inventory.get(recipe.name,0))+1
+			_show_panel("Meal prepared", "You cooked %s!\n\n%s\n\nEnergy restored: +%d\nEnergy: %d / 100\n\nYour meal has been packed in your backpack." % [recipe.name,recipe.description,recipe.energy,int(energy)])
+			_save_game()
+			return
+	_show_panel("Kitchen", "You do not have enough ingredients for any recipe yet. Grow crops, collect animal products, and fish by the river.")
 func _open_forge() -> void:
 	var next_level := tool_level + 1
 	var cost := 120 * next_level
