@@ -18,7 +18,16 @@ const NPCS := [
 	{"name":"Sara","job":"Healer","pos":Vector2(1320,480),"home":"Herbal House","line":"The mountain herbs are strongest after rain.","quest":"Find 2 herbs near the riverbank."},
 	{"name":"Omid","job":"Fisher","pos":Vector2(1640,900),"home":"Riverside Hut","line":"The river is full of stories. And fish.","quest":"Bring me a fish from the quiet bend."},
 	{"name":"Yasmin","job":"Teacher","pos":Vector2(700,900),"home":"Old School","line":"A village grows when people help each other.","quest":"Help restore the old community garden."},
-	{"name":"Farhad","job":"Carpenter","pos":Vector2(1130,1130),"home":"Workshop","line":"Wood, patience, and a little imagination.","quest":"Collect 10 wood to repair the bridge."}
+	{"name":"Farhad","job":"Carpenter","pos":Vector2(1130,1130),"home":"Workshop","line":"Wood, patience, and a little imagination.","quest":"Collect 10 wood to repair the bridge."},
+	{"name":"Darya","job":"Baker","pos":Vector2(340,590),"home":"Village Bakery","line":"Fresh bread makes every morning better.","quest":"Bring wheat to the bakery when the fields are ready."},
+	{"name":"Kian","job":"Shepherd","pos":Vector2(1320,1000),"home":"Shepherd's Meadow","line":"The animals know when the weather will change.","quest":"Care for your chickens and cow for three mornings."},
+	{"name":"Laleh","job":"Botanist","pos":Vector2(1450,300),"home":"Glasshouse","line":"Every flower has a story if you learn to listen.","quest":"Find wild herbs near the river and bring me two."},
+	{"name":"Nima","job":"Town Guard","pos":Vector2(1020,560),"home":"Watch Post","line":"The old mountain path is safe again. Mostly.","quest":"Explore the northern trail and report what you find."},
+	{"name":"Parisa","job":"Musician","pos":Vector2(820,1040),"home":"Town Square","line":"I am composing a song for the spring festival.","quest":"Bring a flower to the town square."},
+	{"name":"Arman","job":"Miner","pos":Vector2(1900,1150),"home":"Mountain Mine","line":"There is more than stone beneath these hills.","quest":"Bring me three stones from the hillside."},
+	{"name":"Homa","job":"Village Elder","pos":Vector2(990,930),"home":"Old Library","line":"Your grandfather believed this valley could bloom again.","quest":"Listen to the stories of six villagers."},
+	{"name":"Saman","job":"Courier","pos":Vector2(560,1060),"home":"Post Office","line":"Letters connect people, even when roads are rough.","quest":"Deliver a parcel to the riverside hut."},
+	{"name":"Shirin","job":"Cook","pos":Vector2(760,380),"home":"Tea House","line":"A good meal brings the whole village together.","quest":"Bring me an egg and a turnip for the community supper."}
 ]
 
 var player_pos := Vector2(730, 780)
@@ -359,14 +368,15 @@ func _draw_world() -> void:
 		for y in range(740,1000,64):
 			var key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
 			var p: Dictionary = plots.get(key,{})
-			draw_rect(Rect2(x-23,y-23,46,46),Color("#76503a") if not p.is_empty() else Color("#a8784f"))
-			draw_rect(Rect2(x-20,y-20,40,40),Color("#8c6042") if not p.is_empty() else Color("#bd9063"))
+			var center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
+			draw_rect(Rect2(center.x-23,center.y-23,46,46),Color("#76503a") if not p.is_empty() else Color("#a8784f"))
+			draw_rect(Rect2(center.x-20,center.y-20,40,40),Color("#8c6042") if not p.is_empty() else Color("#bd9063"))
 			if not p.is_empty():
 				if p.state == "tilled":
-					draw_line(Vector2(x-14,y-7),Vector2(x+14,y-7),Color("#553b2e"),3)
-					draw_line(Vector2(x-14,y+3),Vector2(x+14,y+3),Color("#553b2e"),3)
+					draw_line(center+Vector2(-14,-7),center+Vector2(14,-7),Color("#553b2e"),3)
+					draw_line(center+Vector2(-14,3),center+Vector2(14,3),Color("#553b2e"),3)
 				else:
-					_draw_crop(Vector2(x,y),p)
+					_draw_crop(center,p)
 	# river
 	draw_polygon(PackedVector2Array([Vector2(1730,0),Vector2(1860,0),Vector2(1800,390),Vector2(1910,710),Vector2(1790,1040),Vector2(1890,1300),Vector2(1780,1600),Vector2(1640,1600),Vector2(1730,1280),Vector2(1640,1030),Vector2(1740,710),Vector2(1630,400)]),Color("#4e9eaf"))
 	for i in range(18):
