@@ -610,7 +610,7 @@ func _use_tool(target: Vector2) -> void:
 		if energy < hoe_cost: _say("You're exhausted. Sleep to restore your energy."); return
 		energy -= hoe_cost
 		if plot.is_empty():
-			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day}
+			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day,"location":"greenhouse" if farm_buildings.greenhouse and target.x >= 1060 and target.x <= 1290 and target.y >= 1050 and target.y <= 1270 else "farm"}
 			_say("Soil prepared. Select Seeds to plant something.")
 		elif plot.state == "harvest":
 			var crop: String = plot.crop
@@ -635,11 +635,11 @@ func _use_tool(target: Vector2) -> void:
 			_say("Prepare a soil tile with the Hoe first.")
 		elif int(inventory.get(selected_crop + " Seeds",0)) <= 0:
 			_say("No %s seeds. Visit Mina's shop and press B." % selected_crop)
-		elif not CROP_DATA[selected_crop].season.has(season_index):
-			_say("%s cannot grow in %s. Choose a seasonal crop." % [selected_crop,SEASONS[season_index]])
+		elif not CROP_DATA[selected_crop].season.has(season_index) and str(plot.get("location","farm")) != "greenhouse":
+			_say("%s cannot grow in %s outside the greenhouse. Choose a seasonal crop." % [selected_crop,SEASONS[season_index]])
 		else:
 			inventory[selected_crop + " Seeds"] -= 1
-			plots[key] = {"state":"growing","crop":selected_crop,"growth":0,"watered":weather=="Rainy","day_planted":day}
+			plots[key] = {"state":"growing","crop":selected_crop,"growth":0,"watered":weather=="Rainy","day_planted":day,"location":str(plot.get("location","farm"))}
 			_say("%s planted. Water it each day to help it grow." % selected_crop)
 	else:
 		_say("Nothing to collect here. Try the animals, villagers, or shipping bin.")
@@ -902,6 +902,16 @@ func _draw_world() -> void:
 					draw_line(center+Vector2(-14,3),center+Vector2(14,3),Color("#553b2e"),3)
 				else:
 					_draw_crop(center,p)
+	if farm_buildings.greenhouse:
+		for x in range(1100,1290,64):
+			for y in range(1070,1260,64):
+				var greenhouse_key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
+				var greenhouse_plot: Dictionary = plots.get(greenhouse_key,{})
+				var greenhouse_center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
+				draw_rect(Rect2(greenhouse_center.x-23,greenhouse_center.y-23,46,46),Color("#76503a") if not greenhouse_plot.is_empty() else Color("#a8784f"))
+				draw_rect(Rect2(greenhouse_center.x-20,greenhouse_center.y-20,40,40),Color("#8c6042") if not greenhouse_plot.is_empty() else Color("#bd9063"))
+				if not greenhouse_plot.is_empty() and greenhouse_plot.state == "growing":
+					_draw_crop(greenhouse_center,greenhouse_plot)
 	# river
 	draw_polygon(PackedVector2Array([Vector2(1730,0),Vector2(1860,0),Vector2(1800,390),Vector2(1910,710),Vector2(1790,1040),Vector2(1890,1300),Vector2(1780,1600),Vector2(1640,1600),Vector2(1730,1280),Vector2(1640,1030),Vector2(1740,710),Vector2(1630,400)]),Color("#4e9eaf"))
 	for i in range(18):
