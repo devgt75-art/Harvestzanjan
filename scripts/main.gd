@@ -65,7 +65,7 @@ var selected_crop := "Turnip"
 var tool_level := 0
 var festival_claimed := {"Spring":false,"Summer":false,"Autumn":false,"Winter":false}
 var weather := "Sunny"
-var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0,"Copper Ore":0,"Iron Ore":0,"Coal":0,"Crystal":0,"Copper Bar":0,"Iron Bar":0}
+var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0,"Hay":8,"Wool":0,"Goat Milk":0,"Cheese":0,"Copper Ore":0,"Iron Ore":0,"Coal":0,"Crystal":0,"Copper Bar":0,"Iron Bar":0}
 var plots: Dictionary = {}
 var animal_states := [{"kind":"Chicken","pos":Vector2(1390,830),"fed":false,"ready":true},{"kind":"Cow","pos":Vector2(1490,850),"fed":false,"ready":true},{"kind":"Chicken","pos":Vector2(1350,900),"fed":false,"ready":true}]
 var resource_nodes := [
@@ -165,6 +165,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_panel == "Farm Development": _build_farm_structure("barn")
 		KEY_P:
 			if active_panel == "Farm Development": _build_farm_structure("greenhouse")
+		KEY_1:
+			if active_panel == "Shepherd Market": _buy_farm_animal("Sheep")
+		KEY_2:
+			if active_panel == "Shepherd Market": _buy_farm_animal("Goat")
+		KEY_3:
+			if active_panel == "Shepherd Market": _buy_hay()
 		KEY_R:
 			if active_panel == "Farmhouse":
 				_close_panel()
@@ -260,6 +266,8 @@ func _interact() -> void:
 	if best < 105:
 		if NPCS[nearest_npc].name == "Mina":
 			_open_shop()
+		elif NPCS[nearest_npc].name == "Kian":
+			_open_animal_market()
 		else:
 			_talk_to_npc(nearest_npc)
 		return
@@ -516,6 +524,43 @@ func _build_farm_structure(kind: String) -> void:
 	queue_redraw()
 	_open_development()
 
+func _open_animal_market() -> void:
+	var sheep_count := 0
+	var goat_count := 0
+	for animal in animal_states:
+		if animal.kind == "Sheep": sheep_count += 1
+		elif animal.kind == "Goat": goat_count += 1
+	var body := "KIAN'S LIVESTOCK MARKET\n\n[1] Sheep — 750 gold\nProduces wool after feeding. Owned: %d\n\n[2] Goat — 900 gold\nProduces goat milk after feeding. Owned: %d\n\n[3] Buy 5 Hay — 40 gold\nHay in backpack: %d\n\nRequires a built barn. Maximum livestock: 6.\nFeed animals with E. Their affection improves product quality." % [sheep_count,goat_count,int(inventory.get("Hay",0))]
+	_show_panel("Shepherd Market",body)
+
+func _buy_farm_animal(kind: String) -> void:
+	if not bool(farm_buildings.barn):
+		_show_panel("Shepherd Market","Build the barn first. Kian needs a safe place for livestock.")
+		return
+	if animal_states.size() >= 6:
+		_show_panel("Shepherd Market","Your farm has reached its livestock limit of six animals.")
+		return
+	var cost := 750 if kind == "Sheep" else 900
+	if gold < cost:
+		_show_panel("Shepherd Market","A %s costs %d gold. You have %d." % [kind,cost,gold])
+		return
+	gold -= cost
+	var slot := animal_states.size()
+	var animal_pos := Vector2(1330+(slot%3)*62,880+(slot/3)*58)
+	animal_states.append({"kind":kind,"pos":animal_pos,"fed":false,"ready":true,"building_tag":"barn","affection":0})
+	_save_game()
+	queue_redraw()
+	_show_panel("Livestock purchased","Kian helps you bring home a %s.\n\nFeed it with Hay each day and return when its product is ready.\n\nRemaining gold: %d" % [kind,gold])
+
+func _buy_hay() -> void:
+	if gold < 40:
+		_say("Five hay costs 40 gold. You do not have enough.")
+		return
+	gold -= 40
+	inventory["Hay"] = int(inventory.get("Hay",0))+5
+	_save_game()
+	_open_animal_market()
+
 func _open_farm_structure(kind: String) -> void:
 	var title := {"coop":"Chicken Coop","barn":"Dairy Barn","greenhouse":"Greenhouse"}[kind]
 	var body := ""
@@ -751,15 +796,24 @@ func _gather_resource(index: int) -> void:
 
 func _animal_action(animal: Dictionary) -> void:
 	if not animal.fed:
+		if int(inventory.get("Hay",0)) <= 0:
+			_say("You need Hay to feed livestock. Visit Kian to buy five bales for 40 gold.")
+			return
+		inventory["Hay"] = int(inventory.get("Hay",0))-1
 		animal.fed = true
-		_say("%s fed. Happy animals make better products." % animal.kind)
+		animal.affection = mini(10,int(animal.get("affection",0))+1)
+		_say("%s fed with fresh hay. Affection: %d / 10." % [animal.kind,int(animal.affection)])
 	elif animal.ready:
-		var product := "Egg" if animal.kind == "Chicken" else "Milk"
+		var product := "Egg" if animal.kind == "Chicken" else ("Milk" if animal.kind == "Cow" else ("Wool" if animal.kind == "Sheep" else "Goat Milk"))
+		if int(animal.get("affection",0)) >= 5:
+			product = "Fine " + product
 		inventory[product] = int(inventory.get(product,0))+1
 		animal.ready = false
-		_say("Collected fresh %s!" % product)
+		_say("Collected %s from your %s!" % [product,animal.kind])
 	else:
 		_say("This animal is content. Come back tomorrow for another product.")
+	_save_game()
+	queue_redraw()
 
 func _open_shop() -> void:
 	var crop_info: Dictionary = CROP_DATA[selected_crop]
@@ -795,9 +849,10 @@ func _open_shipping_bin() -> void:
 		total += amount * int(CROP_DATA[crop].sell)
 		inventory[crop] = 0
 	total += int(inventory.get("Egg",0))*35 + int(inventory.get("Milk",0))*80 + int(inventory.get("Fish",0))*55
-	inventory["Egg"] = 0
-	inventory["Milk"] = 0
-	inventory["Fish"] = 0
+	total += int(inventory.get("Wool",0))*95 + int(inventory.get("Goat Milk",0))*105 + int(inventory.get("Cheese",0))*180
+	total += int(inventory.get("Fine Egg",0))*60 + int(inventory.get("Fine Milk",0))*125 + int(inventory.get("Fine Wool",0))*150 + int(inventory.get("Fine Goat Milk",0))*145
+	for product in ["Egg","Milk","Fish","Wool","Goat Milk","Cheese","Fine Egg","Fine Milk","Fine Wool","Fine Goat Milk"]:
+		inventory[product] = 0
 	gold += total
 	_show_panel("Shipping Crate","Sold your farm goods for [color=gold]%d gold[/color].\n\nYour new balance: %d gold.\nThe market pays more for seasonal produce." % [total,gold])
 
@@ -1060,8 +1115,14 @@ func _draw_foreground_details() -> void:
 		_draw_ellipse(p+Vector2(0,12),Vector2(19,6),Color(0,0,0,0.18))
 		if a.kind == "Chicken":
 			draw_texture_rect(CHICKEN_TEXTURE,Rect2(p+Vector2(-25,-22),Vector2(50,40)),false)
+		elif a.kind == "Sheep":
+			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false,Color("#eee9df"))
+		elif a.kind == "Goat":
+			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false,Color("#b9a17c"))
 		else:
 			draw_texture_rect(COW_TEXTURE,Rect2(p+Vector2(-34,-26),Vector2(68,52)),false)
+		if int(a.get("affection",0)) >= 5:
+			draw_string(ThemeDB.fallback_font,p+Vector2(13,-28),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#e98b9c"))
 		if a.ready:
 			draw_circle(p+Vector2(0,-32),4,Color("#f4d36c"))
 
@@ -1101,7 +1162,7 @@ func _save_game() -> void:
 		mine_remaining.append(int(node.remaining))
 	var animal_save: Array = []
 	for animal in animal_states:
-		animal_save.append({"kind":animal.kind,"pos":[animal.pos.x,animal.pos.y],"fed":animal.fed,"ready":animal.ready,"building_tag":str(animal.get("building_tag",""))})
+		animal_save.append({"kind":animal.kind,"pos":[animal.pos.x,animal.pos.y],"fed":animal.fed,"ready":animal.ready,"building_tag":str(animal.get("building_tag","")),"affection":int(animal.get("affection",0))})
 	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining,"farm_buildings":farm_buildings,"animals":animal_save}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
@@ -1132,7 +1193,7 @@ func _load_game() -> void:
 		animal_states.clear()
 		for animal_data in saved_animals:
 			var animal_pos: Array = animal_data.get("pos",[1390,830])
-			animal_states.append({"kind":str(animal_data.get("kind","Chicken")),"pos":Vector2(float(animal_pos[0]),float(animal_pos[1])),"fed":bool(animal_data.get("fed",false)),"ready":bool(animal_data.get("ready",true)),"building_tag":str(animal_data.get("building_tag",""))})
+			animal_states.append({"kind":str(animal_data.get("kind","Chicken")),"pos":Vector2(float(animal_pos[0]),float(animal_pos[1])),"fed":bool(animal_data.get("fed",false)),"ready":bool(animal_data.get("ready",true)),"building_tag":str(animal_data.get("building_tag","")),"affection":int(animal_data.get("affection",0))})
 	var saved_mine: Array = parsed.get("mine_nodes",[])
 	for i in range(mini(saved_mine.size(),mine_nodes.size())):
 		mine_nodes[i].remaining = int(saved_mine[i])
