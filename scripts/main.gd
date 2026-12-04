@@ -630,62 +630,109 @@ func _draw_interior() -> void:
 	var wall := Color("#725344")
 	var floor := Color("#b58a61")
 	match interior_id:
-		"store": wall=Color("#8c684b"); floor=Color("#c5a477")
-		"forge": wall=Color("#4e5558"); floor=Color("#77756b")
-		"herbal": wall=Color("#8d8260"); floor=Color("#c9b88a")
-		"school": wall=Color("#8b674d"); floor=Color("#c2a17a")
-		"workshop": wall=Color("#75513e"); floor=Color("#aa805b")
-		"hut": wall=Color("#6b6654"); floor=Color("#b49a70")
-		"mine": wall=Color("#292d31"); floor=Color("#55514b")
+		"store": wall=Color("#76513c"); floor=Color("#c7a779")
+		"forge": wall=Color("#3d4549"); floor=Color("#77756b")
+		"herbal": wall=Color("#69764f"); floor=Color("#c9b88a")
+		"school": wall=Color("#76553e"); floor=Color("#c2a17a")
+		"workshop": wall=Color("#684a38"); floor=Color("#aa805b")
+		"hut": wall=Color("#5d6658"); floor=Color("#b49a70")
+		"mine": wall=Color("#252a30"); floor=Color("#55514b")
 		"greenhouse": wall=Color("#789c85"); floor=Color("#b7d5b1")
-	draw_rect(Rect2(0,0,1200,900),wall)
+	# Room shell, beams and richly patterned floor.
+	draw_rect(Rect2(0,0,1200,900),Color("#242b27"))
+	draw_rect(Rect2(28,28,1144,844),wall)
 	draw_rect(Rect2(55,55,1090,790),floor)
-	for x in range(75,1130,64):
-		draw_line(Vector2(x,58),Vector2(x,842),Color("#8c674a",0.22),2)
-	for y in range(90,840,64):
-		draw_line(Vector2(58,y),Vector2(1142,y),Color("#8c674a",0.18),2)
-	draw_rect(Rect2(55,55,1090,26),wall.darkened(0.25))
-	draw_rect(Rect2(55,819,1090,26),wall.darkened(0.25))
-	draw_rect(Rect2(55,55,26,790),wall.darkened(0.25))
-	draw_rect(Rect2(1119,55,26,790),wall.darkened(0.25))
-	draw_rect(Rect2(145,70,150,18),Color("#9bc8c5"))
-	draw_rect(Rect2(905,70,150,18),Color("#9bc8c5"))
-	draw_rect(Rect2(360,285,480,260),Color("#8c6045"))
-	draw_rect(Rect2(375,300,450,230),Color("#c69a68"))
-	draw_rect(Rect2(125,155,250,95),Color("#76513b"))
-	draw_rect(Rect2(825,155,250,95),Color("#76513b"))
+	for x in range(67,1130,64):
+		for y in range(67,835,64):
+			var tile_color := floor.lightened(0.055) if ((x/64+y/64)%2)==0 else floor.darkened(0.035)
+			draw_rect(Rect2(x,y,62,62),tile_color)
+			draw_line(Vector2(x+5,y+5),Vector2(x+58,y+5),Color(1,1,1,0.08),1)
+			draw_line(Vector2(x+5,y+5),Vector2(x+5,y+58),Color(1,1,1,0.06),1)
+	# Heavy timber framing, skirting and window light.
+	for x in [55,300,600,900,1119]:
+		draw_rect(Rect2(x,55,12,790),wall.darkened(0.28))
+	for y in [55,130,819]:
+		draw_rect(Rect2(55,y,1090,13),wall.darkened(0.25))
+	for wx in [145,905]:
+		draw_rect(Rect2(wx-5,67,160,91),Color("#4d4036"))
+		draw_rect(Rect2(wx,72,150,78),Color("#9bc8c5"))
+		draw_rect(Rect2(wx+7,79,136,64),Color("#d7e8ce",0.42))
+		draw_line(Vector2(wx+75,72),Vector2(wx+75,150),Color("#f3dfb7"),5)
+		draw_line(Vector2(wx,111),Vector2(wx+150,111),Color("#f3dfb7"),5)
+	# Room-specific furniture and props.
 	match interior_id:
 		"farmhouse":
-			draw_rect(Rect2(430,120,340,95),Color("#69452f"))
-			draw_rect(Rect2(450,135,300,65),Color("#b47b4d"))
-			draw_rect(Rect2(485,610,230,110),Color("#76513b"))
+			draw_rect(Rect2(420,118,360,104),Color("#573c2d"))
+			draw_rect(Rect2(432,128,336,82),Color("#b47b4d"))
+			draw_rect(Rect2(480,600,240,125),Color("#60432f"))
+			draw_rect(Rect2(492,610,216,90),Color("#c19a69"))
+			draw_rect(Rect2(500,620,200,12),Color("#e2c18a"))
+			draw_rect(Rect2(540,310,120,75),Color("#704a34"))
+			draw_rect(Rect2(525,295,150,18),Color("#d2b07c"))
+			draw_rect(Rect2(180,420,120,90),Color("#76513b"))
+			draw_circle(Vector2(240,450),24,Color("#d38c55"))
 		"store":
-			for x in [160,440,720,1000]:
-				draw_rect(Rect2(x,330,42,260),Color("#76513b"))
-				for y in [360,425,490,555]:
-					draw_rect(Rect2(x+5,y,32,12),Color("#d8b66f"))
+			for x in [145,390,635,880]:
+				draw_rect(Rect2(x,300,48,300),Color("#543a2b"))
+				draw_rect(Rect2(x-8,294,64,14),Color("#d2aa70"))
+				for y in [340,410,480,550]:
+					draw_rect(Rect2(x+5,y,38,10),Color("#d8b66f"))
+					for j in range(3):
+						draw_circle(Vector2(x+12+j*12,y-8),6,[Color("#d66d4e"),Color("#7c9c65"),Color("#d7b56e")][j])
+			draw_rect(Rect2(440,650,320,58),Color("#76513b"))
+			draw_rect(Rect2(452,642,296,15),Color("#d1a66e"))
 		"forge":
-			draw_rect(Rect2(410,120,380,150),Color("#353b3d"))
-			draw_circle(Vector2(600,195),62,Color("#df793b"))
-			draw_circle(Vector2(600,195),36,Color("#ffcf72"))
-			draw_rect(Rect2(400,620,400,80),Color("#4a4b49"))
+			draw_rect(Rect2(405,120,390,165),Color("#30373a"))
+			draw_rect(Rect2(430,145,340,120),Color("#494b49"))
+			draw_circle(Vector2(600,205),67,Color("#a94e2c"))
+			draw_circle(Vector2(600,205),48,Color("#e68a3d"))
+			draw_circle(Vector2(600,205),27,Color("#ffd477"))
+			draw_rect(Rect2(385,620,430,75),Color("#494b49"))
+			draw_rect(Rect2(450,590,300,40),Color("#73716b"))
+			draw_rect(Rect2(500,570,200,24),Color("#a6a39a"))
 		"herbal":
 			for i in range(8):
-				var x := 170+i*120
+				var x := 160+i*125
 				draw_line(Vector2(x,330),Vector2(x+8,430),Color("#527c4a"),5)
 				draw_circle(Vector2(x,325),15,Color("#d8a6bd"))
+				draw_circle(Vector2(x+12,345),8,Color("#e5c27d"))
+			draw_rect(Rect2(320,600,560,60),Color("#76513b"))
+			for i in range(7):
+				draw_rect(Rect2(350+i*72,575,30,25),Color("#c18c54"))
 		"school":
+			draw_rect(Rect2(350,140,500,130),Color("#31513e"))
+			draw_rect(Rect2(365,155,470,100),Color("#4e7656"))
 			for i in range(4):
-				draw_rect(Rect2(180+i*220,580,145,65),Color("#805638"))
-			draw_rect(Rect2(390,140,420,120),Color("#3d604c"))
+				draw_rect(Rect2(155+i*230,580,150,68),Color("#805638"))
+				draw_rect(Rect2(165+i*230,570,130,14),Color("#c18c54"))
+			draw_rect(Rect2(470,330,260,90),Color("#76513b"))
+			draw_rect(Rect2(490,345,220,60),Color("#e0c28d"))
 		"workshop":
 			for i in range(5):
-				draw_rect(Rect2(150+i*190,620,125,75),Color("#8a5d3d"))
-			draw_rect(Rect2(350,150,500,110),Color("#6a4b37"))
+				draw_rect(Rect2(125+i*195,620,140,85),Color("#76513b"))
+				draw_rect(Rect2(135+i*195,610,120,14),Color("#c18c54"))
+			draw_rect(Rect2(340,150,520,115),Color("#543b2e"))
+			for i in range(6):
+				draw_line(Vector2(370+i*82,165),Vector2(370+i*82,250),Color("#b68a58"),5)
 		"hut":
-			draw_rect(Rect2(420,600,360,80),Color("#6b513c"))
-	var labels := {"mine":"OLD MOUNTAIN MINE","farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT"}
-	draw_string(ThemeDB.fallback_font,Vector2(390,105),str(labels.get(interior_id,"MEHRGAN VALLEY")),HORIZONTAL_ALIGNMENT_CENTER,420,18,Color("#fff0cf"))
+			draw_rect(Rect2(410,600,380,90),Color("#624b38"))
+			for i in range(6):
+				draw_line(Vector2(440+i*60,610),Vector2(440+i*60,680),Color("#b28c5e"),3)
+			draw_circle(Vector2(600,410),72,Color("#446c76"))
+			draw_circle(Vector2(600,410),54,Color("#83b7b2"))
+		"greenhouse":
+			for x in range(220,980,110):
+				draw_line(Vector2(x,190),Vector2(x,750),Color("#608c72"),6)
+			for y in [220,430,640]:
+				draw_line(Vector2(130,y),Vector2(1070,y),Color("#608c72"),5)
+		"mine":
+			for i in range(8):
+				var px := 140+i*130
+				draw_line(Vector2(px,180),Vector2(px+35,780),Color("#3a3b3d"),7)
+				draw_circle(Vector2(px+35,260+(i%3)*130),18,Color("#74716a"))
+	var labels := {"mine":"OLD MOUNTAIN MINE","farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT","greenhouse":"MEHRGAN GREENHOUSE"}
+	draw_rect(Rect2(370,88,460,34),Color("#382c26",0.82))
+	draw_string(ThemeDB.fallback_font,Vector2(390,112),str(labels.get(interior_id,"MEHRGAN VALLEY")),HORIZONTAL_ALIGNMENT_CENTER,420,18,Color("#fff0cf"))
 	if interior_id == "mine":
 		for node in mine_nodes:
 			_draw_ore_node(node)
@@ -695,16 +742,18 @@ func _draw_interior() -> void:
 				var bed_key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
 				var bed: Dictionary = plots.get(bed_key,{})
 				var bed_center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
-				draw_rect(Rect2(bed_center.x-24,bed_center.y-24,48,48),Color("#76503a") if not bed.is_empty() else Color("#a8784f"))
-				draw_rect(Rect2(bed_center.x-20,bed_center.y-20,40,40),Color("#8c6042") if not bed.is_empty() else Color("#bd9063"))
+				draw_rect(Rect2(bed_center.x-26,bed_center.y-25,52,52),Color("#553b2e"))
+				draw_rect(Rect2(bed_center.x-22,bed_center.y-21,44,44),Color("#8c6042") if not bed.is_empty() else Color("#bd9063"))
 				if not bed.is_empty():
 					if bed.state == "tilled":
 						draw_line(bed_center+Vector2(-14,-7),bed_center+Vector2(14,-7),Color("#553b2e"),3)
 					else:
 						_draw_crop(bed_center,bed)
-	draw_rect(Rect2(535,805,130,40),Color("#4c382b"))
-	draw_rect(Rect2(548,810,104,30),Color("#b98b5b"))
-	draw_string(ThemeDB.fallback_font,Vector2(570,800),"EXIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
+	# Exit mat, doorway and welcome lamp.
+	draw_rect(Rect2(520,798,160,48),Color("#4c382b"))
+	draw_rect(Rect2(532,804,136,34),Color("#b98b5b"))
+	draw_rect(Rect2(535,805,130,5),Color("#e2c18a"))
+	draw_string(ThemeDB.fallback_font,Vector2(570,828),"EXIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _use_tool(target: Vector2) -> void:
 	var cell := Vector2i(roundi(target.x/64.0), roundi(target.y/64.0))
@@ -1088,28 +1137,65 @@ func _draw_greenhouse(r: Rect2) -> void:
 	draw_string(ThemeDB.fallback_font,r.position+Vector2(12,r.size.y+20),"GREENHOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_building(r: Rect2, label: String, wall: Color) -> void:
-	draw_rect(Rect2(r.position.x+8,r.position.y+10,r.size.x,r.size.y),Color(0,0,0,0.20))
-	draw_rect(r,wall)
-	draw_rect(Rect2(r.position.x,r.position.y,r.size.x,26),wall.darkened(0.18))
-	var roof := PackedVector2Array([Vector2(r.position.x-14,r.position.y+28),Vector2(r.position.x+r.size.x*0.5,r.position.y-38),Vector2(r.position.x+r.size.x+14,r.position.y+28)])
-	draw_colored_polygon(roof,wall.darkened(0.42))
-	draw_line(roof[0],roof[1],wall.lightened(0.15),5)
-	draw_line(roof[1],roof[2],wall.lightened(0.15),5)
-	draw_rect(Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-65,42,65),Color("#513a2c"))
-	draw_circle(Vector2(r.position.x+r.size.x*0.43+32,r.position.y+r.size.y-32),3,Color("#f3d28b"))
-	draw_rect(Rect2(r.position.x+24,r.position.y+55,40,36),Color("#b9d7c8"))
-	draw_rect(Rect2(r.position.x+r.size.x-64,r.position.y+55,40,36),Color("#b9d7c8"))
-	draw_line(Vector2(r.position.x+44,r.position.y+55),Vector2(r.position.x+44,r.position.y+91),Color("#f2e7c7"),3)
-	draw_line(Vector2(r.position.x+24,r.position.y+73),Vector2(r.position.x+64,r.position.y+73),Color("#f2e7c7"),3)
-	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+10,r.position.y+r.size.y+20),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
+	# Layered timber-and-stone village architecture.
+	var shadow := Rect2(r.position + Vector2(10,14),r.size + Vector2(2,2))
+	draw_rect(shadow,Color(0.035,0.055,0.045,0.32))
+	draw_rect(Rect2(r.position.x-5,r.position.y+24,r.size.x+10,r.size.y-18),Color("#554536"))
+	draw_rect(Rect2(r.position.x,r.position.y+28,r.size.x,r.size.y-28),wall)
+	draw_rect(Rect2(r.position.x+7,r.position.y+35,r.size.x-14,r.size.y-44),wall.lightened(0.12))
+	# Roof with layered shingles and a clear silhouette.
+	var roof := PackedVector2Array([Vector2(r.position.x-22,r.position.y+34),Vector2(r.position.x+r.size.x*0.5,r.position.y-48),Vector2(r.position.x+r.size.x+22,r.position.y+34)])
+	draw_colored_polygon(roof,wall.darkened(0.48))
+	draw_colored_polygon(PackedVector2Array([roof[0]+Vector2(0,8),roof[1]+Vector2(0,8),roof[2]+Vector2(0,8)]),wall.darkened(0.30))
+	for row in range(3):
+		var yy := r.position.y-7+row*13
+		draw_line(Vector2(r.position.x+18+row*7,yy),Vector2(r.position.x+r.size.x-18-row*7,yy),wall.lightened(0.10),2)
+	draw_line(roof[0],roof[1],wall.lightened(0.24),4)
+	draw_line(roof[1],roof[2],wall.lightened(0.24),4)
+	# Stone foundation and timber framing.
+	draw_rect(Rect2(r.position.x+4,r.position.y+r.size.y-18,r.size.x-8,15),Color("#77756a"))
+	for x in range(0,int(r.size.x),28):
+		draw_line(Vector2(r.position.x+x,r.position.y+40),Vector2(r.position.x+x,r.position.y+r.size.y-20),wall.darkened(0.20),2)
+	draw_line(Vector2(r.position.x+8,r.position.y+45),Vector2(r.position.x+r.size.x-8,r.position.y+45),wall.lightened(0.22),3)
+	# Windows, warm light and crossbars.
+	for wx in [r.position.x+22,r.position.x+r.size.x-62]:
+		var wr := Rect2(wx,r.position.y+62,39,39)
+		draw_rect(wr.grow(5),Color("#493b32"))
+		draw_rect(wr,Color("#8ec4c2"))
+		draw_rect(Rect2(wr.position+Vector2(4,4),wr.size-Vector2(8,8)),Color("#c5e0c8",0.55))
+		draw_line(Vector2(wx+19.5,wr.position.y),Vector2(wx+19.5,wr.end.y),Color("#f2dfb6"),3)
+		draw_line(Vector2(wx,wr.position.y+19.5),Vector2(wr.end.x,wr.position.y+19.5),Color("#f2dfb6"),3)
+	# Recessed entrance, step and brass handle.
+	var door := Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-67,42,67)
+	draw_rect(door.grow(4),Color("#4b3428"))
+	draw_rect(door,Color("#795039"))
+	draw_line(door.position+Vector2(7,8),door.position+Vector2(7,door.size.y-8),Color("#a77a4e"),2)
+	draw_line(door.position+Vector2(door.size.x-7,8),door.position+Vector2(door.size.x-7,door.size.y-8),Color("#a77a4e"),2)
+	draw_circle(door.position+Vector2(32,34),3,Color("#e8c77d"))
+	draw_rect(Rect2(door.position.x-7,door.end.y,56,8),Color("#b28a5d"))
+	# Hanging sign and chimney.
+	draw_rect(Rect2(r.position.x+r.size.x-38,r.position.y-58,13,28),Color("#685044"))
+	draw_rect(Rect2(r.position.x+r.size.x-42,r.position.y-61,21,7),Color("#a18a70"))
+	draw_rect(Rect2(r.position.x+r.size.x*0.5-40,r.position.y+31,80,19),Color("#4d392d"))
+	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+r.size.x*0.5-36,r.position.y+45),label,HORIZONTAL_ALIGNMENT_LEFT,74,9,Color("#fff0cf"))
+	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+4,r.position.y+r.size.y+23),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_tree(p: Vector2) -> void:
-	_draw_ellipse(p+Vector2(4,28),Vector2(28,10),Color(0,0,0,0.18))
-	draw_rect(Rect2(p.x-6,p.y-2,12,42),Color("#76513a"))
-	draw_circle(p+Vector2(0,-12),31,Color("#386e48"))
-	draw_circle(p+Vector2(-17,-2),21,Color("#4e8950"))
-	draw_circle(p+Vector2(18,-3),22,Color("#5c9854"))
-	draw_circle(p+Vector2(-9,-25),13,Color("#80ae5e"))
+	_draw_ellipse(p+Vector2(5,35),Vector2(35,12),Color(0,0,0,0.22))
+	# Trunk and branching limbs.
+	draw_rect(Rect2(p.x-8,p.y-5,16,50),Color("#68452f"))
+	draw_rect(Rect2(p.x-4,p.y+2,5,39),Color("#9a6a43"))
+	draw_line(p+Vector2(0,10),p+Vector2(-20,-18),Color("#68452f"),7)
+	draw_line(p+Vector2(2,2),p+Vector2(22,-25),Color("#68452f"),7)
+	# Three foliage layers with highlights.
+	draw_circle(p+Vector2(0,-29),34,Color("#285a3c"))
+	draw_circle(p+Vector2(-22,-18),25,Color("#39764a"))
+	draw_circle(p+Vector2(22,-17),25,Color("#43864e"))
+	draw_circle(p+Vector2(-7,-47),19,Color("#5c9955"))
+	draw_circle(p+Vector2(16,-39),15,Color("#73a85a"))
+	draw_circle(p+Vector2(-19,-8),10,Color("#6da45b"))
+	for berry in [Vector2(-18,-31),Vector2(18,-29),Vector2(3,-53)]:
+		draw_circle(p+berry,3,Color("#e4b66b"))
 
 func _draw_sign(p: Vector2, text: String) -> void:
 	draw_rect(Rect2(p.x-3,p.y,6,36),Color("#765039"))
