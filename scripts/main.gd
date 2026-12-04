@@ -116,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_panel.begins_with("Mina") or (interior_id == "store" and active_panel == ""):
 				_buy_seeds()
 		KEY_U:
-			if interior_id == "forge" and active_panel.begins_with("Reza") or (interior_id == "forge" and active_panel == ""):
+			if interior_id == "forge" and (active_panel.begins_with("Reza") or active_panel == ""):
 				_upgrade_tools()
 		KEY_C:
 			if interior_id == "workshop" and (active_panel.begins_with("Farhad") or active_panel == ""):
