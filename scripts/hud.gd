@@ -55,7 +55,7 @@ func _build_tools() -> void:
 	box.position = Vector2(14, 82)
 	box.add_theme_constant_override("separation", 6)
 	root.add_child(box)
-	var names := ["1  Hoe", "2  Water", "3  Seeds", "4  Hand"]
+	var names := ["1  Hoe", "2  Water", "3  Seeds", "4  Pickaxe"]
 	for i in range(names.size()):
 		var b := Button.new()
 		b.text = names[i]
