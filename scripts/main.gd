@@ -394,7 +394,8 @@ func _open_forge() -> void:
 	var wood_cost := 2 * next_level
 	var stone_cost := 3 * next_level
 	var status := "Maximum tool quality reached." if tool_level >= 3 else "Upgrade cost: %d gold, %d wood, %d stone.\nPress U at the forge to upgrade." % [cost,wood_cost,stone_cost]
-	_show_panel("Reza's Forge","TOOL QUALITY: %d / 3\n\nBetter tools use less energy and make farm work easier.\n%s\n\nMaterials: %d gold • %d wood • %d stone" % [tool_level,status,gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0))])
+	var smelting := "Copper Bar: 3 Copper Ore + 1 Coal\nIron Bar: 3 Iron Ore + 1 Coal\nPress S to smelt the first available bar."
+	_show_panel("Reza's Forge","TOOL QUALITY: %d / 3\n\nBetter tools use less energy and make farm work easier.\n%s\n\nSMELTING\n%s\n\nOre: %d copper • %d iron • %d coal\nBars: %d copper • %d iron\n\nMaterials: %d gold • %d wood • %d stone" % [tool_level,status,smelting,int(inventory.get("Copper Ore",0)),int(inventory.get("Iron Ore",0)),int(inventory.get("Coal",0)),int(inventory.get("Copper Bar",0)),int(inventory.get("Iron Bar",0)),gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0))])
 
 func _smelt_ore() -> void:
 	if int(inventory.get("Copper Ore",0)) >= 3 and int(inventory.get("Coal",0)) >= 1:
