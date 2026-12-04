@@ -390,12 +390,12 @@ func _cook_meal() -> void:
 	_show_panel("Kitchen", "You do not have enough ingredients for any recipe yet. Grow crops, collect animal products, and fish by the river.")
 func _open_forge() -> void:
 	var next_level := tool_level + 1
-	var cost := 120 * next_level
-	var wood_cost := 2 * next_level
-	var stone_cost := 3 * next_level
-	var status := "Maximum tool quality reached." if tool_level >= 3 else "Upgrade cost: %d gold, %d wood, %d stone.\nPress U at the forge to upgrade." % [cost,wood_cost,stone_cost]
+	var cost := [0,250,650,1400][next_level]
+	var requirement := ["None","2 Copper Bars","3 Iron Bars","5 Iron Bars + 2 Crystals"][next_level]
+	var tier_names := ["Worn","Copper","Iron","Masterwork"]
+	var status := "Your tools have reached Masterwork quality." if tool_level >= 3 else "%s → %s\nUpgrade: %d gold + %s\nPress U to upgrade." % [tier_names[tool_level],tier_names[next_level],cost,requirement]
 	var smelting := "Copper Bar: 3 Copper Ore + 1 Coal\nIron Bar: 3 Iron Ore + 1 Coal\nPress S to smelt the first available bar."
-	_show_panel("Reza's Forge","TOOL QUALITY: %d / 3\n\nBetter tools use less energy and make farm work easier.\n%s\n\nSMELTING\n%s\n\nOre: %d copper • %d iron • %d coal\nBars: %d copper • %d iron\n\nMaterials: %d gold • %d wood • %d stone" % [tool_level,status,smelting,int(inventory.get("Copper Ore",0)),int(inventory.get("Iron Ore",0)),int(inventory.get("Coal",0)),int(inventory.get("Copper Bar",0)),int(inventory.get("Iron Bar",0)),gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0))])
+	_show_panel("Reza's Forge","TOOL TIER: %s (%d / 3)\n\nEach tier reduces farming energy costs and improves hoe efficiency.\n%s\n\nSMELTING\n%s\n\nOre: %d copper • %d iron • %d coal • %d crystal\nBars: %d copper • %d iron\n\nGold: %d" % [tier_names[tool_level],tool_level,status,smelting,int(inventory.get("Copper Ore",0)),int(inventory.get("Iron Ore",0)),int(inventory.get("Coal",0)),int(inventory.get("Crystal",0)),int(inventory.get("Copper Bar",0)),int(inventory.get("Iron Bar",0)),gold])
 
 func _smelt_ore() -> void:
 	if int(inventory.get("Copper Ore",0)) >= 3 and int(inventory.get("Coal",0)) >= 1:
@@ -435,21 +435,33 @@ func _mine_ore(index: int) -> void:
 
 func _upgrade_tools() -> void:
 	if tool_level >= 3:
-		_say("Your tools are already at master quality.")
+		_say("Your tools are already at Masterwork quality.")
+		_open_forge()
 		return
 	var next_level := tool_level + 1
-	var cost := 120 * next_level
-	var wood_cost := 2 * next_level
-	var stone_cost := 3 * next_level
-	if gold < cost or int(inventory.get("Wood",0)) < wood_cost or int(inventory.get("Stone",0)) < stone_cost:
-		_say("Not enough materials. Need %d gold, %d wood and %d stone." % [cost,wood_cost,stone_cost])
+	var costs := [0,250,650,1400]
+	var copper_needed := 2 if next_level == 1 else 0
+	var iron_needed := 3 if next_level == 2 else (5 if next_level == 3 else 0)
+	var crystal_needed := 2 if next_level == 3 else 0
+	var cost: int = costs[next_level]
+	var missing: Array[String] = []
+	if gold < cost: missing.append("%d more gold" % (cost-gold))
+	if int(inventory.get("Copper Bar",0)) < copper_needed: missing.append("%d Copper Bars" % (copper_needed-int(inventory.get("Copper Bar",0))))
+	if int(inventory.get("Iron Bar",0)) < iron_needed: missing.append("%d Iron Bars" % (iron_needed-int(inventory.get("Iron Bar",0))))
+	if int(inventory.get("Crystal",0)) < crystal_needed: missing.append("%d Crystals" % (crystal_needed-int(inventory.get("Crystal",0))))
+	if not missing.is_empty():
+		_say("Upgrade materials missing: " + ", ".join(missing) + ".")
+		_open_forge()
 		return
 	gold -= cost
-	inventory["Wood"] = int(inventory.get("Wood",0))-wood_cost
-	inventory["Stone"] = int(inventory.get("Stone",0))-stone_cost
+	if copper_needed > 0: inventory["Copper Bar"] = int(inventory.get("Copper Bar",0))-copper_needed
+	if iron_needed > 0: inventory["Iron Bar"] = int(inventory.get("Iron Bar",0))-iron_needed
+	if crystal_needed > 0: inventory["Crystal"] = int(inventory.get("Crystal",0))-crystal_needed
 	tool_level = next_level
-	_say("Tools upgraded to quality %d! Farming now costs less energy." % tool_level)
+	var tier_names := ["Worn","Copper","Iron","Masterwork"]
+	_say("Reza finishes your %s tool set! Hoe work and watering now use less energy." % tier_names[tool_level])
 	_save_game()
+	_open_forge()
 
 func _open_workshop() -> void:
 	var has_materials := int(inventory.get("Wood",0)) >= 5 and int(inventory.get("Stone",0)) >= 3
