@@ -6,6 +6,7 @@ const SPEED := 190.0
 const FARMER_TEXTURE = preload("res://assets/sprites/farmer.svg")
 const VILLAGER_TEXTURE = preload("res://assets/sprites/villager.svg")
 const WORLD_TILES_TEXTURE = preload("res://assets/kenney/roguelikeSheet_transparent.png")
+const HARVEST_ATLAS = preload("res://assets/harvest/harvest_atlas.svg")
 const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
@@ -1026,10 +1027,13 @@ func _draw_world() -> void:
 		for y in range(0,int(WORLD.y),64):
 			var variant := abs(hash(Vector2i(x / 64,y / 64))) % grass_cells.size()
 			_draw_atlas_tile(Rect2(x,y,64,64),grass_cells[variant])
-	# paths
-	draw_rect(Rect2(0,690,WORLD.x,112),Color("#c6a879"))
-	draw_rect(Rect2(430,0,100,1200),Color("#c6a879"))
-	draw_rect(Rect2(430,730,1050,32),Color("#d8bd91"))
+	# Textured dirt lanes from the original Harvest Zanjan atlas.
+	for x in range(0,int(WORLD.x),64):
+		_draw_harvest_sprite(Rect2(x,684,64,112),Vector2i(2,0))
+	for y in range(0,1200,64):
+		_draw_harvest_sprite(Rect2(424,y,100,64),Vector2i(2,0))
+	for x in range(430,1480,64):
+		_draw_harvest_sprite(Rect2(x,730,64,32),Vector2i(6,0))
 	# farm plots and farmhouse
 	_draw_building(Rect2(570,530,250,180),"HOME",Color("#b96f48"))
 	_draw_building(Rect2(360,270,180,140),"GENERAL STORE",Color("#b7794d"))
@@ -1047,9 +1051,7 @@ func _draw_world() -> void:
 	# shipping crate and farm details
 	if day == 15:
 		_draw_festival_decor()
-	draw_rect(Rect2(1000,660,54,42),Color("#8b5a35"))
-	draw_rect(Rect2(1004,664,46,34),Color("#b47a45"))
-	draw_line(Vector2(1006,680),Vector2(1048,680),Color("#6b432c"),4)
+	_draw_harvest_sprite(Rect2(984,642,88,84),Vector2i(4,3))
 	draw_string(ThemeDB.fallback_font,Vector2(985,650),"SHIPPING",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
 	# garden soil
 	for x in range(560,930,64):
@@ -1123,86 +1125,26 @@ func _draw_festival_decor() -> void:
 		draw_circle(p+Vector2(0,-7),5,Color("#fff0cf"))
 
 func _draw_greenhouse(r: Rect2) -> void:
-	_draw_ellipse(r.position+Vector2(r.size.x*0.5,r.size.y+7),Vector2(r.size.x*0.58,15),Color(0,0,0,0.22))
-	draw_rect(Rect2(r.position.x-5,r.position.y+15,r.size.x+10,r.size.y-5),Color("#476b55"))
-	draw_rect(r,Color("#7fae91"))
-	draw_rect(Rect2(r.position+Vector2(8,12),r.size-Vector2(16,20)),Color("#b9ded0",0.76))
-	# Glass panes, metal ribs and reflective highlights.
-	for x in range(0,5):
-		var px := r.position.x+18+x*39
-		draw_line(Vector2(px,r.position.y+13),Vector2(px,r.position.y+r.size.y-12),Color("#527c68"),4)
-		draw_line(Vector2(px+4,r.position.y+20),Vector2(px+4,r.position.y+r.size.y-22),Color("#e4f2dc",0.36),2)
-	for y in [38,82]:
-		draw_line(Vector2(r.position.x+12,r.position.y+y),Vector2(r.end.x-12,r.position.y+y),Color("#527c68"),3)
-	for x in range(0,4):
-		var px := r.position.x+28+x*40
-		draw_line(Vector2(px,r.position.y+65),Vector2(px-3,r.position.y+112),Color("#4c8b4e"),3)
-		draw_circle(Vector2(px,r.position.y+61),8,Color("#e0a05a"))
-		draw_circle(Vector2(px-7,r.position.y+58),5,Color("#e7bd72"))
-	draw_rect(Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-55,38,55),Color("#5a4030"))
-	draw_rect(Rect2(r.position.x+r.size.x*0.43+5,r.position.y+r.size.y-50,28,45),Color("#8a6040"))
-	draw_string(ThemeDB.fallback_font,r.position+Vector2(12,r.size.y+20),"GREENHOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
+	_draw_harvest_sprite(Rect2(r.position.x-12,r.position.y-24,r.size.x+24,r.size.y+44),Vector2i(1,3))
+	draw_string(ThemeDB.fallback_font,r.position+Vector2(12,r.size.y+25),"GREENHOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_building(r: Rect2, label: String, wall: Color) -> void:
-	# Layered timber-and-stone village architecture.
-	var shadow := Rect2(r.position + Vector2(10,14),r.size + Vector2(2,2))
-	draw_rect(shadow,Color(0.035,0.055,0.045,0.32))
-	draw_rect(Rect2(r.position.x-5,r.position.y+24,r.size.x+10,r.size.y-18),Color("#554536"))
-	draw_rect(Rect2(r.position.x,r.position.y+28,r.size.x,r.size.y-28),wall)
-	draw_rect(Rect2(r.position.x+7,r.position.y+35,r.size.x-14,r.size.y-44),wall.lightened(0.12))
-	# Roof with layered shingles and a clear silhouette.
-	var roof := PackedVector2Array([Vector2(r.position.x-22,r.position.y+34),Vector2(r.position.x+r.size.x*0.5,r.position.y-48),Vector2(r.position.x+r.size.x+22,r.position.y+34)])
-	draw_colored_polygon(roof,wall.darkened(0.48))
-	draw_colored_polygon(PackedVector2Array([roof[0]+Vector2(0,8),roof[1]+Vector2(0,8),roof[2]+Vector2(0,8)]),wall.darkened(0.30))
-	for row in range(3):
-		var yy := r.position.y-7+row*13
-		draw_line(Vector2(r.position.x+18+row*7,yy),Vector2(r.position.x+r.size.x-18-row*7,yy),wall.lightened(0.10),2)
-	draw_line(roof[0],roof[1],wall.lightened(0.24),4)
-	draw_line(roof[1],roof[2],wall.lightened(0.24),4)
-	# Stone foundation and timber framing.
-	draw_rect(Rect2(r.position.x+4,r.position.y+r.size.y-18,r.size.x-8,15),Color("#77756a"))
-	for x in range(0,int(r.size.x),28):
-		draw_line(Vector2(r.position.x+x,r.position.y+40),Vector2(r.position.x+x,r.position.y+r.size.y-20),wall.darkened(0.20),2)
-	draw_line(Vector2(r.position.x+8,r.position.y+45),Vector2(r.position.x+r.size.x-8,r.position.y+45),wall.lightened(0.22),3)
-	# Windows, warm light and crossbars.
-	for wx in [r.position.x+22,r.position.x+r.size.x-62]:
-		var wr := Rect2(wx,r.position.y+62,39,39)
-		draw_rect(wr.grow(5),Color("#493b32"))
-		draw_rect(wr,Color("#8ec4c2"))
-		draw_rect(Rect2(wr.position+Vector2(4,4),wr.size-Vector2(8,8)),Color("#c5e0c8",0.55))
-		draw_line(Vector2(wx+19.5,wr.position.y),Vector2(wx+19.5,wr.end.y),Color("#f2dfb6"),3)
-		draw_line(Vector2(wx,wr.position.y+19.5),Vector2(wr.end.x,wr.position.y+19.5),Color("#f2dfb6"),3)
-	# Recessed entrance, step and brass handle.
-	var door := Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-67,42,67)
-	draw_rect(door.grow(4),Color("#4b3428"))
-	draw_rect(door,Color("#795039"))
-	draw_line(door.position+Vector2(7,8),door.position+Vector2(7,door.size.y-8),Color("#a77a4e"),2)
-	draw_line(door.position+Vector2(door.size.x-7,8),door.position+Vector2(door.size.x-7,door.size.y-8),Color("#a77a4e"),2)
-	draw_circle(door.position+Vector2(32,34),3,Color("#e8c77d"))
-	draw_rect(Rect2(door.position.x-7,door.end.y,56,8),Color("#b28a5d"))
-	# Hanging sign and chimney.
-	draw_rect(Rect2(r.position.x+r.size.x-38,r.position.y-58,13,28),Color("#685044"))
-	draw_rect(Rect2(r.position.x+r.size.x-42,r.position.y-61,21,7),Color("#a18a70"))
-	draw_rect(Rect2(r.position.x+r.size.x*0.5-40,r.position.y+31,80,19),Color("#4d392d"))
-	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+r.size.x*0.5-36,r.position.y+45),label,HORIZONTAL_ALIGNMENT_LEFT,74,9,Color("#fff0cf"))
+	var cell := Vector2i(0,2)
+	match label:
+		"GENERAL STORE": cell = Vector2i(1,2)
+		"FORGE": cell = Vector2i(2,2)
+		"HERBAL HOUSE": cell = Vector2i(3,2)
+		"OLD SCHOOL": cell = Vector2i(4,2)
+		"WORKSHOP": cell = Vector2i(5,2)
+		"FISHER HUT": cell = Vector2i(6,2)
+		"CHICKEN COOP": cell = Vector2i(7,2)
+		"DAIRY BARN": cell = Vector2i(0,3)
+	_draw_harvest_sprite(Rect2(r.position.x-18,r.position.y-30,r.size.x+36,r.size.y+52),cell)
 	draw_string(ThemeDB.fallback_font,Vector2(r.position.x+4,r.position.y+r.size.y+23),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_tree(p: Vector2) -> void:
-	_draw_ellipse(p+Vector2(5,35),Vector2(35,12),Color(0,0,0,0.22))
-	# Trunk and branching limbs.
-	draw_rect(Rect2(p.x-8,p.y-5,16,50),Color("#68452f"))
-	draw_rect(Rect2(p.x-4,p.y+2,5,39),Color("#9a6a43"))
-	draw_line(p+Vector2(0,10),p+Vector2(-20,-18),Color("#68452f"),7)
-	draw_line(p+Vector2(2,2),p+Vector2(22,-25),Color("#68452f"),7)
-	# Three foliage layers with highlights.
-	draw_circle(p+Vector2(0,-29),34,Color("#285a3c"))
-	draw_circle(p+Vector2(-22,-18),25,Color("#39764a"))
-	draw_circle(p+Vector2(22,-17),25,Color("#43864e"))
-	draw_circle(p+Vector2(-7,-47),19,Color("#5c9955"))
-	draw_circle(p+Vector2(16,-39),15,Color("#73a85a"))
-	draw_circle(p+Vector2(-19,-8),10,Color("#6da45b"))
-	for berry in [Vector2(-18,-31),Vector2(18,-29),Vector2(3,-53)]:
-		draw_circle(p+berry,3,Color("#e4b66b"))
+	var variant := int(abs(hash(Vector2i(roundi(p.x),roundi(p.y))))%3)
+	_draw_harvest_sprite(Rect2(p.x-58,p.y-104,116,132),Vector2i(variant,1))
 
 func _draw_sign(p: Vector2, text: String) -> void:
 	draw_rect(Rect2(p.x-4,p.y+2,8,42),Color("#513a2b"))
@@ -1212,40 +1154,19 @@ func _draw_sign(p: Vector2, text: String) -> void:
 	draw_string(ThemeDB.fallback_font,p+Vector2(-27,1),text,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#fff0d3"))
 
 func _draw_crop(p: Vector2, plot: Dictionary) -> void:
-	var growth := int(plot.growth)
 	var crop_name := str(plot.get("crop","Turnip"))
-	if plot.state == "harvest":
-		# Mature crops have visible stems, leaves and produce silhouettes.
-		for j in range(3):
-			var dx := (j-1)*11
-			draw_line(p+Vector2(dx,13),p+Vector2(dx-2,-15),Color("#367747"),4)
-			draw_ellipse(p+Vector2(dx-7,-11),Vector2(8,4),Color("#5e9d50"))
-			draw_ellipse(p+Vector2(dx+6,-17),Vector2(8,4),Color("#70ad57"))
-		var produce := Color(str(CROP_DATA.get(crop_name,{}).get("color","#e9d8bd")))
-		if crop_name == "Pumpkin":
-			draw_ellipse(p+Vector2(0,-8),Vector2(17,12),produce)
-			draw_line(p+Vector2(0,-19),p+Vector2(1,-25),Color("#547d3e"),3)
-			for dx in [-7,0,7]:
-				draw_arc(p+Vector2(dx,-8),10,-1.2,1.2,12,produce.darkened(0.18),1.5)
-		elif crop_name == "Tomato":
-			for dx in [-9,5]:
-				draw_circle(p+Vector2(dx,-10),8,produce)
-				draw_line(p+Vector2(dx,-18),p+Vector2(dx+2,-22),Color("#39784a"),2)
-		elif crop_name == "Potato":
-			draw_ellipse(p+Vector2(-7,-8),Vector2(8,6),produce)
-			draw_ellipse(p+Vector2(8,-5),Vector2(8,6),produce)
-		else:
-			draw_ellipse(p+Vector2(0,-8),Vector2(10,9),produce)
-			draw_ellipse(p+Vector2(-8,-4),Vector2(7,6),Color("#f5ead7"))
-	else:
-		var height := 7+growth*5
-		draw_line(p+Vector2(0,13),p+Vector2(0,13-height),Color("#367747"),4)
-		draw_line(p+Vector2(0,3),p+Vector2(-12,-5-height),Color("#4f9149"),4)
-		draw_line(p+Vector2(0,3),p+Vector2(12,-5-height),Color("#5d9d4e"),4)
-		draw_ellipse(p+Vector2(-9,-5-height),Vector2(8,4),Color("#6eaa58"))
-		draw_ellipse(p+Vector2(10,-5-height),Vector2(8,4),Color("#78b45d"))
-		if growth >= 2:
-			draw_circle(p+Vector2(0,-height-5),5,Color("#f0c86c"))
+	var cell := Vector2i(4,4)
+	match crop_name:
+		"Potato": cell = Vector2i(5,4)
+		"Tomato": cell = Vector2i(6,4)
+		"Pumpkin": cell = Vector2i(7,4)
+	var scale := 0.42 if str(plot.get("state","")) != "harvest" else 0.58
+	var size := Vector2(128,128)*scale
+	_draw_harvest_sprite(Rect2(p-size*0.5+Vector2(0,8),size),cell)
+
+func _draw_harvest_sprite(destination: Rect2, cell: Vector2i) -> void:
+	var source := Rect2(cell.x*128,cell.y*128,128,128)
+	draw_texture_rect_region(HARVEST_ATLAS,destination,source)
 
 func _draw_atlas_tile(destination: Rect2, cell: Vector2i) -> void:
 	var source := Rect2((cell.x - 1) * 17,(cell.y - 1) * 17,16,16)
@@ -1302,59 +1223,19 @@ func _draw_foreground_details() -> void:
 
 func _draw_livestock(animal: Dictionary, index: int, tick: float) -> void:
 	var p: Vector2 = animal.pos
-	var bob := sin(tick*3.0+float(index)*1.7)*1.8
 	var kind := str(animal.kind)
-	_draw_ellipse(p+Vector2(0,14),Vector2(23,8),Color(0,0,0,0.20))
-	if kind == "Chicken":
-		# Small hen: feather body, wing, comb, beak and feet.
-		draw_ellipse(p+Vector2(0,bob),Vector2(20,14),Color("#f0e5c9"))
-		draw_ellipse(p+Vector2(-5,-2+bob),Vector2(11,9),Color("#fff4dc"))
-		draw_circle(p+Vector2(13,-9+bob),8,Color("#f4e7ca"))
-		draw_circle(p+Vector2(10,-17+bob),3,Color("#c94e45"))
-		draw_colored_polygon(PackedVector2Array([p+Vector2(20,-10+bob),p+Vector2(29,-7+bob),p+Vector2(20,-4+bob)]),Color("#e59a43"))
-		draw_circle(p+Vector2(15,-11+bob),1.8,Color("#292b28"))
-		draw_line(p+Vector2(-5,10+bob),p+Vector2(-6,17+bob),Color("#bd8242"),2)
-		draw_line(p+Vector2(7,10+bob),p+Vector2(8,17+bob),Color("#bd8242"),2)
-	elif kind == "Cow":
-		# Broad dairy cow with patches, muzzle, horns and four legs.
-		draw_ellipse(p+Vector2(0,bob),Vector2(30,18),Color("#f0eadc"))
-		draw_ellipse(p+Vector2(-12,-4+bob),Vector2(10,8),Color("#62534a"))
-		draw_ellipse(p+Vector2(12,5+bob),Vector2(9,7),Color("#62534a"))
-		draw_ellipse(p+Vector2(25,-5+bob),Vector2(12,11),Color("#f0eadc"))
-		draw_ellipse(p+Vector2(33,0+bob),Vector2(8,6),Color("#d58f83"))
-		draw_line(p+Vector2(19,-13+bob),p+Vector2(15,-21+bob),Color("#d5c7a6"),3)
-		draw_line(p+Vector2(29,-14+bob),p+Vector2(33,-21+bob),Color("#d5c7a6"),3)
-		for lx in [-18,-5,12,22]:
-			draw_line(p+Vector2(lx,12+bob),p+Vector2(lx,24+bob),Color("#e8dfd0"),5)
-			draw_line(p+Vector2(lx,22+bob),p+Vector2(lx,25+bob),Color("#62534a"),3)
-		draw_circle(p+Vector2(28,-8+bob),1.8,Color("#252724"))
-	elif kind == "Sheep":
-		# Fleece built from overlapping wool puffs, dark face and hooves.
-		for puff in [Vector2(-18,0),Vector2(-8,-8),Vector2(5,-9),Vector2(17,-2),Vector2(9,8),Vector2(-7,9),Vector2(0,0)]:
-			draw_circle(p+puff+Vector2(0,bob),10,Color("#f1eadb"))
-			draw_arc(p+puff+Vector2(0,bob),8,0.2,5.4,12,Color("#cfc6b5"),1.4)
-		draw_ellipse(p+Vector2(23,-3+bob),Vector2(8,10),Color("#514b48"))
-		draw_circle(p+Vector2(26,-7+bob),1.5,Color("#fff4dc"))
-		for lx in [-12,9]:
-			draw_line(p+Vector2(lx,10+bob),p+Vector2(lx,20+bob),Color("#5b5148"),3)
-	elif kind == "Goat":
-		# Lean goat with long ears, short horns and a small beard.
-		draw_ellipse(p+Vector2(0,bob),Vector2(25,13),Color("#b79a76"))
-		draw_ellipse(p+Vector2(23,-7+bob),Vector2(9,11),Color("#c6ad8c"))
-		draw_line(p+Vector2(18,-15+bob),p+Vector2(14,-25+bob),Color("#6b5744"),3)
-		draw_line(p+Vector2(27,-15+bob),p+Vector2(31,-24+bob),Color("#6b5744"),3)
-		draw_line(p+Vector2(18,-6+bob),p+Vector2(8,-18+bob),Color("#8b6b52"),4)
-		draw_line(p+Vector2(28,-6+bob),p+Vector2(39,-16+bob),Color("#8b6b52"),4)
-		draw_colored_polygon(PackedVector2Array([p+Vector2(20,2+bob),p+Vector2(25,14+bob),p+Vector2(29,2+bob)]),Color("#8b6b52"))
-		draw_circle(p+Vector2(26,-10+bob),1.6,Color("#292724"))
-		for lx in [-13,10]:
-			draw_line(p+Vector2(lx,8+bob),p+Vector2(lx,21+bob),Color("#7b624b"),4)
-	else:
-		draw_ellipse(p+Vector2(0,bob),Vector2(20,13),Color("#c8b99c"))
+	var cell := Vector2i(0,4)
+	var size := Vector2(76,76)
+	match kind:
+		"Cow": cell=Vector2i(1,4); size=Vector2(96,84)
+		"Sheep": cell=Vector2i(2,4); size=Vector2(84,84)
+		"Goat": cell=Vector2i(3,4); size=Vector2(84,84)
+	var bob := sin(tick*2.7+float(index)*1.5)*1.5
+	_draw_harvest_sprite(Rect2(p-size*0.5+Vector2(0,bob),size),cell)
 	if int(animal.get("affection",0)) >= 5:
-		draw_string(ThemeDB.fallback_font,p+Vector2(17,-29+bob),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#e98b9c"))
+		draw_string(ThemeDB.fallback_font,p+Vector2(24,-35+bob),"♥",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#e98b9c"))
 	if bool(animal.get("ready",false)):
-		draw_circle(p+Vector2(0,-34+bob),4,Color("#f4d36c"))
+		draw_circle(p+Vector2(0,-39+bob),4,Color("#f4d36c"))
 
 func draw_ellipse_placeholder(center: Vector2) -> void:
 	_draw_ellipse(center+Vector2(0,7),Vector2(17,9),Color("#858b88"))
