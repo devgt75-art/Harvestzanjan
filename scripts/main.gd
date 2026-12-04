@@ -79,6 +79,7 @@ var resource_nodes := [
 ]
 var mine_nodes := [{"ore":"Copper Ore","pos":Vector2(310,330),"remaining":3},{"ore":"Copper Ore","pos":Vector2(850,300),"remaining":3},{"ore":"Coal","pos":Vector2(470,560),"remaining":2},{"ore":"Iron Ore","pos":Vector2(900,600),"remaining":2},{"ore":"Crystal","pos":Vector2(680,700),"remaining":1}]
 var farm_buildings := {"coop":false,"barn":false,"greenhouse":false}
+var cheese_press_built := false
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0,"Darya":0,"Kian":0,"Laleh":0,"Nima":0,"Parisa":0,"Arman":0,"Homa":0,"Saman":0,"Shirin":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
@@ -145,6 +146,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_C:
 			if interior_id == "workshop" and (active_panel.begins_with("Farhad") or active_panel == ""):
 				_craft_sprinkler()
+		KEY_X:
+			if interior_id == "workshop" and (active_panel.begins_with("Farhad") or active_panel == ""):
+				_craft_cheese_press()
+		KEY_Z:
+			if interior_id == "workshop" and (active_panel.begins_with("Farhad") or active_panel == ""):
+				_make_cheese()
 		KEY_S:
 			if interior_id == "forge" and (active_panel.begins_with("Reza") or active_panel == ""):
 				_smelt_ore()
@@ -494,7 +501,8 @@ func _upgrade_tools() -> void:
 
 func _open_workshop() -> void:
 	var has_materials := int(inventory.get("Wood",0)) >= 5 and int(inventory.get("Stone",0)) >= 3
-	var body := "CRAFTING BENCH\n\nGarden Sprinkler — 5 wood + 3 stone\nAutomatically waters all planted crops at the start of each day.\n\nMaterials: %d wood, %d stone\n%s" % [int(inventory.get("Wood",0)),int(inventory.get("Stone",0)),"Ready to craft. Press C." if has_materials else "Gather more materials."]
+	var press_materials := int(inventory.get("Wood",0)) >= 8 and int(inventory.get("Stone",0)) >= 5 and int(inventory.get("Copper Bar",0)) >= 2
+	var body := "CRAFTING BENCH\n\nGarden Sprinkler — 5 wood + 3 stone\nAutomatically waters planted crops each morning. Press C.\n\nCHEESE PRESS — 8 wood + 5 stone + 2 Copper Bars\nBuild once, then use Z to turn Milk or Goat Milk into Cheese.\nStatus: %s\nMaterials: %d wood, %d stone, %d Copper Bars\n%s" % ["BUILT" if cheese_press_built else "Not built",int(inventory.get("Wood",0)),int(inventory.get("Stone",0)),int(inventory.get("Copper Bar",0)),"Ready to craft. Press X." if press_materials and not cheese_press_built else ("Already built." if cheese_press_built else "Gather more materials.")]
 	_show_panel("Farhad's Workshop",body)
 
 func _open_development() -> void:
@@ -571,6 +579,33 @@ func _open_farm_structure(kind: String) -> void:
 	else:
 		body = "A warm, protected growing space. Crops planted in the greenhouse remain safe through seasonal changes."
 	_show_panel(title,body)
+
+func _craft_cheese_press() -> void:
+	if cheese_press_built:
+		_say("Your cheese press is already installed.")
+		return
+	if int(inventory.get("Wood",0)) < 8 or int(inventory.get("Stone",0)) < 5 or int(inventory.get("Copper Bar",0)) < 2:
+		_say("A cheese press needs 8 wood, 5 stone and 2 Copper Bars.")
+		return
+	inventory["Wood"] = int(inventory.get("Wood",0))-8
+	inventory["Stone"] = int(inventory.get("Stone",0))-5
+	inventory["Copper Bar"] = int(inventory.get("Copper Bar",0))-2
+	cheese_press_built = true
+	_save_game()
+	_show_panel("Cheese Press Built","Farhad installs a sturdy cheese press in your workshop.\n\nPress Z here to process one Milk or Goat Milk into Cheese.")
+
+func _make_cheese() -> void:
+	if not cheese_press_built:
+		_say("Build the Cheese Press first. Press X at Farhad's workbench.")
+		return
+	var source := "Milk" if int(inventory.get("Milk",0)) > 0 else ("Goat Milk" if int(inventory.get("Goat Milk",0)) > 0 else "")
+	if source == "":
+		_say("You need Milk or Goat Milk to make cheese.")
+		return
+	inventory[source] = int(inventory.get(source,0))-1
+	inventory["Cheese"] = int(inventory.get("Cheese",0))+1
+	_save_game()
+	_show_panel("Fresh Cheese","You turned one %s into a wheel of valley cheese.\n\nCheese can be sold at the shipping crate." % source)
 
 func _craft_sprinkler() -> void:
 	if int(inventory.get("Wood",0)) < 5 or int(inventory.get("Stone",0)) < 3:
@@ -850,8 +885,8 @@ func _open_shipping_bin() -> void:
 		inventory[crop] = 0
 	total += int(inventory.get("Egg",0))*35 + int(inventory.get("Milk",0))*80 + int(inventory.get("Fish",0))*55
 	total += int(inventory.get("Wool",0))*95 + int(inventory.get("Goat Milk",0))*105 + int(inventory.get("Cheese",0))*180
-	total += int(inventory.get("Fine Egg",0))*60 + int(inventory.get("Fine Milk",0))*125 + int(inventory.get("Fine Wool",0))*150 + int(inventory.get("Fine Goat Milk",0))*145
-	for product in ["Egg","Milk","Fish","Wool","Goat Milk","Cheese","Fine Egg","Fine Milk","Fine Wool","Fine Goat Milk"]:
+	total += int(inventory.get("Fine Egg",0))*60 + int(inventory.get("Fine Milk",0))*125 + int(inventory.get("Fine Wool",0))*150 + int(inventory.get("Fine Goat Milk",0))*145 + int(inventory.get("Fine Cheese",0))*260
+	for product in ["Egg","Milk","Fish","Wool","Goat Milk","Cheese","Fine Egg","Fine Milk","Fine Wool","Fine Goat Milk","Fine Cheese"]:
 		inventory[product] = 0
 	gold += total
 	_show_panel("Shipping Crate","Sold your farm goods for [color=gold]%d gold[/color].\n\nYour new balance: %d gold.\nThe market pays more for seasonal produce." % [total,gold])
@@ -1163,7 +1198,7 @@ func _save_game() -> void:
 	var animal_save: Array = []
 	for animal in animal_states:
 		animal_save.append({"kind":animal.kind,"pos":[animal.pos.x,animal.pos.y],"fed":animal.fed,"ready":animal.ready,"building_tag":str(animal.get("building_tag","")),"affection":int(animal.get("affection",0))})
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining,"farm_buildings":farm_buildings,"animals":animal_save}
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining,"farm_buildings":farm_buildings,"animals":animal_save,"cheese_press_built":cheese_press_built}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -1188,6 +1223,7 @@ func _load_game() -> void:
 	friendship = parsed.get("friendship",friendship)
 	tool_level = clampi(int(parsed.get("tool_level",0)),0,3)
 	farm_buildings = parsed.get("farm_buildings",farm_buildings)
+	cheese_press_built = bool(parsed.get("cheese_press_built",false))
 	var saved_animals: Array = parsed.get("animals",[])
 	if not saved_animals.is_empty():
 		animal_states.clear()
