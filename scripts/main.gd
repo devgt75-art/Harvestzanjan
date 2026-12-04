@@ -43,6 +43,15 @@ var weather := "Sunny"
 var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Seeds":8,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
 var plots: Dictionary = {}
 var animal_states := [{"kind":"Chicken","pos":Vector2(1390,830),"fed":false,"ready":true},{"kind":"Cow","pos":Vector2(1490,850),"fed":false,"ready":true},{"kind":"Chicken","pos":Vector2(1350,900),"fed":false,"ready":true}]
+var resource_nodes := [
+	{"kind":"Tree","pos":Vector2(260,960),"remaining":3},
+	{"kind":"Tree","pos":Vector2(330,1020),"remaining":3},
+	{"kind":"Tree","pos":Vector2(420,1040),"remaining":3},
+	{"kind":"Stone","pos":Vector2(1900,1150),"remaining":2},
+	{"kind":"Stone","pos":Vector2(1980,1210),"remaining":2},
+	{"kind":"Herb","pos":Vector2(1590,480),"remaining":2},
+	{"kind":"Herb","pos":Vector2(1650,530),"remaining":2}
+]
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false}
 var active_panel := ""
@@ -158,6 +167,15 @@ func _interact() -> void:
 		if target.distance_to(animal.pos) < 100:
 			_animal_action(animal)
 			return
+	for i in range(resource_nodes.size()):
+		if target.distance_to(resource_nodes[i].pos) < 85:
+			_gather_resource(i)
+			return
+	if target.distance_to(Vector2(1735,700)) < 125:
+		inventory["Fish"] = int(inventory.get("Fish",0)) + 1
+		energy = maxf(0,energy-4)
+		_say("You caught a river fish!")
+		return
 	if target.distance_to(Vector2(650,690)) < 110:
 		_use_bed()
 		return
@@ -233,6 +251,18 @@ func _talk_to_npc(index: int) -> void:
 		extra += "\nFriendship: %d hearts" % int(friendship[name])
 	_show_panel(name+" • "+n.job, n.line+extra+"\n\nThe villagers remember kindness. Press Esc to close.")
 
+func _gather_resource(index: int) -> void:
+	var node: Dictionary = resource_nodes[index]
+	if int(node.remaining) <= 0:
+		_say("This resource will return after a few days.")
+		return
+	node.remaining = int(node.remaining)-1
+	resource_nodes[index] = node
+	var item := "Wood" if node.kind == "Tree" else ("Stone" if node.kind == "Stone" else "Herb")
+	inventory[item] = int(inventory.get(item,0))+1
+	energy = maxf(0,energy-3)
+	_say("Collected 1 %s. Total: %d" % [item,int(inventory[item])])
+
 func _animal_action(animal: Dictionary) -> void:
 	if not animal.fed:
 		animal.fed = true
@@ -303,6 +333,8 @@ func _end_day() -> void:
 	for a in animal_states:
 		a.fed = false
 		a.ready = true
+	for node in resource_nodes:
+		node.remaining = 3 if node.kind == "Tree" else 2
 	_save_game()
 	_say("A new day begins. The valley is full of possibility.")
 
