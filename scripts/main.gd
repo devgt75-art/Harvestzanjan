@@ -274,7 +274,7 @@ func _interact() -> void:
 func _enter_building(id: String, door_pos: Vector2) -> void:
 	exterior_return_pos = door_pos + Vector2(0, 62)
 	interior_id = id
-	player_pos = Vector2(600, 720)
+	player_pos = Vector2(600, 400)
 	facing = Vector2.UP
 	$Camera2D.position = player_pos
 	_say("Entered %s. Explore the room and use the bottom doorway to leave." % id.capitalize())
@@ -289,7 +289,7 @@ func _leave_building() -> void:
 	queue_redraw()
 
 func _interior_interact() -> void:
-	if player_pos.distance_to(Vector2(600, 790)) < 125 or (player_pos.y > 730 and absf(player_pos.x-600) < 150):
+	if player_pos.y > 785 and absf(player_pos.x-600) < 120:
 		_leave_building()
 		return
 	if interior_id == "farmhouse" and player_pos.distance_to(Vector2(600,665)) < 125:
