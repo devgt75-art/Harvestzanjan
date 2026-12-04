@@ -1026,12 +1026,11 @@ func _draw_world() -> void:
 	if interior_id != "":
 		_draw_interior()
 		return
-	# Kenney CC0 pixel-art grass tiles replace the flat placeholder meadow.
-	var grass_cells := [Vector2i(9,28),Vector2i(10,28),Vector2i(9,29),Vector2i(10,29)]
+	# Original Harvest Zanjan grass atlas, tiled at native pixel-art scale.
 	for x in range(0,int(WORLD.x),64):
 		for y in range(0,int(WORLD.y),64):
-			var variant := abs(hash(Vector2i(x / 64,y / 64))) % grass_cells.size()
-			_draw_atlas_tile(Rect2(x,y,64,64),grass_cells[variant])
+			var variant := int(abs(hash(Vector2i(x/64,y/64)))%2)
+			_draw_harvest_sprite(Rect2(x,y,64,64),Vector2i(variant,0))
 	# Textured dirt lanes from the original Harvest Zanjan atlas.
 	for x in range(0,int(WORLD.x),64):
 		_draw_harvest_sprite(Rect2(x,684,64,112),Vector2i(2,0))
@@ -1072,11 +1071,22 @@ func _draw_world() -> void:
 					draw_line(center+Vector2(-14,3),center+Vector2(14,3),Color("#553b2e"),3)
 				else:
 					_draw_crop(center,p)
-		# river
-	draw_polygon(PackedVector2Array([Vector2(1730,0),Vector2(1860,0),Vector2(1800,390),Vector2(1910,710),Vector2(1790,1040),Vector2(1890,1300),Vector2(1780,1600),Vector2(1640,1600),Vector2(1730,1280),Vector2(1640,1030),Vector2(1740,710),Vector2(1630,400)]),Color("#4e9eaf"))
-	for i in range(18):
-		var yy := float(i)*85+25
-		draw_line(Vector2(1690,yy),Vector2(1800,yy+22),Color("#9bd3d0",0.55),3)
+		# Meandering river assembled from seamless water tiles and grassy banks.
+	for y in range(0,1600,64):
+		var t := float(y)/1600.0
+		var center_x := 1745.0
+		if t < 0.25:
+			center_x = lerpf(1745.0,1685.0,t/0.25)
+		elif t < 0.48:
+			center_x = lerpf(1685.0,1820.0,(t-0.25)/0.23)
+		elif t < 0.70:
+			center_x = lerpf(1820.0,1720.0,(t-0.48)/0.22)
+		elif t < 0.84:
+			center_x = lerpf(1720.0,1800.0,(t-0.70)/0.14)
+		else:
+			center_x = lerpf(1800.0,1710.0,(t-0.84)/0.16)
+		for offset in [-64,0]:
+			_draw_harvest_sprite(Rect2(center_x+float(offset),y,64,64),Vector2i(4,0))
 	_draw_river_bridge()
 	# fences and orchard
 	for x in range(1260,1580,48):
