@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">
+<defs>
+ <linearGradient id="oak" x2="0" y2="1"><stop stop-color="#d5a66c"/><stop offset="1" stop-color="#805033"/></linearGradient>
+ <linearGradient id="linen" x2="0" y2="1"><stop stop-color="#f0dfb8"/><stop offset="1" stop-color="#b98f68"/></linearGradient>
+ <linearGradient id="iron" x2="0" y2="1"><stop stop-color="#879092"/><stop offset="1" stop-color="#343c40"/></linearGradient>
+ <linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff0a0"/><stop offset=".45" stop-color="#f28a36"/><stop offset="1" stop-color="#9f3c29"/></linearGradient>
+ <pattern id="woodgrain" width="34" height="18" patternUnits="userSpaceOnUse"><path d="M0 5Q12 1 34 6M0 14Q16 10 34 15" stroke="#573a2b" stroke-opacity=".3" fill="none"/></pattern>
+</defs>
+<!-- 1 bed -->
+<g transform="translate(0 0)">
+ <ellipse cx="128" cy="210" rx="105" ry="17" fill="#211b18" opacity=".3"/>
+ <path d="M35 88L220 88 232 194 24 194Z" fill="#68452f" stroke="#432e25" stroke-width="8"/>
+ <path d="M42 100L212 100 220 174 34 174Z" fill="url(#linen)" stroke="#d8b27b" stroke-width="7"/>
+ <path d="M42 100Q65 67 104 86L112 117H42Z" fill="#f3e7c9" stroke="#b48d62" stroke-width="5"/>
+ <path d="M112 117L212 106 218 174 112 174Z" fill="#b9c9b0"/>
+ <path d="M112 117L212 106" stroke="#e9dfc2" stroke-width="6"/>
+ <path d="M26 193H232" stroke="#e0b779" stroke-width="9"/>
+ <path d="M44 193V220M211 193V220" stroke="#6b482f" stroke-width="12"/>
+</g>
+<!-- 2 kitchen counter -->
+<g transform="translate(256 0)">
+ <ellipse cx="128" cy="210" rx="105" ry="17" fill="#211b18" opacity=".3"/>
+ <path d="M27 109H229V194H27Z" fill="#805437" stroke="#493328" stroke-width="7"/>
+ <path d="M20 99H236V123H20Z" fill="url(#oak)" stroke="#493328" stroke-width="6"/>
+ <path d="M39 126V190M217 126V190" stroke="#d4a36a" stroke-width="5"/>
+ <rect x="54" y="52" width="146" height="50" rx="7" fill="#4a4034" stroke="#d3b17d" stroke-width="6"/>
+ <rect x="66" y="63" width="122" height="28" fill="#6c8770"/>
+ <path d="M83 63V91M110 63V91M137 63V91M164 63V91" stroke="#d9c39b" stroke-width="3"/>
+ <rect x="57" y="137" width="45" height="47" rx="5" fill="#a5b88a"/>
+ <path d="M62 149Q80 127 96 149" fill="#d9e3b2"/>
+ <path d="M135 141H193V183H135Z" fill="#c17d4b" stroke="#563c2c" stroke-width="4"/>
+ <path d="M143 150H185M143 162H185M143 174H185" stroke="#f0c98a" stroke-width="4"/>
+</g>
+<!-- 3 shop shelf -->
+<g transform="translate(512 0)">
+ <ellipse cx="128" cy="217" rx="105" ry="14" fill="#211b18" opacity=".3"/>
+ <rect x="39" y="28" width="178" height="174" rx="5" fill="#70482f" stroke="#3f2d24" stroke-width="8"/>
+ <rect x="51" y="42" width="154" height="147" fill="#b78551"/>
+ <path d="M51 88H205M51 136H205" stroke="#593a2a" stroke-width="9"/>
+ <path d="M51 91H205M51 139H205" stroke="#e1b979" stroke-width="4"/>
+ <g stroke="#593a2a" stroke-width="3">
+  <path d="M68 76V53M94 76V51M123 76V51M152 76V51M180 76V51"/>
+  <path d="M68 124V101M94 124V101M123 124V101M152 124V101M180 124V101"/>
+  <path d="M68 174V149M94 174V149M123 174V149M152 174V149M180 174V149"/>
+ </g>
+ <g><circle cx="68" cy="53" r="11" fill="#d65e43"/><circle cx="94" cy="51" r="11" fill="#e1bd62"/><circle cx="123" cy="51" r="11" fill="#759b63"/><circle cx="152" cy="51" r="11" fill="#d65e43"/><circle cx="180" cy="51" r="11" fill="#8b9fbb"/>
+ <circle cx="68" cy="101" r="11" fill="#e1bd62"/><circle cx="94" cy="101" r="11" fill="#d65e43"/><circle cx="123" cy="101" r="11" fill="#8b9fbb"/><circle cx="152" cy="101" r="11" fill="#759b63"/><circle cx="180" cy="101" r="11" fill="#e1bd62"/>
+ <circle cx="68" cy="149" r="11" fill="#759b63"/><circle cx="94" cy="149" r="11" fill="#e1bd62"/><circle cx="123" cy="149" r="11" fill="#d65e43"/><circle cx="152" cy="149" r="11" fill="#8b9fbb"/><circle cx="180" cy="149" r="11" fill="#d65e43"/></g>
+</g>
+<!-- 4 forge furnace -->
+<g transform="translate(768 0)">
+ <ellipse cx="128" cy="216" rx="108" ry="15" fill="#211b18" opacity=".35"/>
+ <path d="M40 190V68Q40 30 80 30H176Q216 30 216 68V190Z" fill="url(#iron)" stroke="#292f32" stroke-width="9"/>
+ <path d="M67 184V110Q67 70 128 70Q189 70 189 110V184Z" fill="#282d30" stroke="#a3a39a" stroke-width="7"/>
+ <path d="M85 177Q80 119 128 101Q176 119 171 177Z" fill="url(#fire)"/>
+ <path d="M110 180Q105 147 128 128Q151 147 146 180Z" fill="#fff0a0"/>
+ <path d="M32 191H224" stroke="#b68b58" stroke-width="13"/>
+ <path d="M52 56H204M57 77H199" stroke="#aab2ad" stroke-opacity=".55" stroke-width="5"/>
+</g>
+<!-- 5 workbench -->
+<g transform="translate(0 256)">
+ <ellipse cx="128" cy="218" rx="105" ry="15" fill="#211b18" opacity=".3"/>
+ <path d="M25 92H231V125H25Z" fill="url(#oak)" stroke="#493328" stroke-width="7"/>
+ <path d="M44 125V201M212 125V201" stroke="#69462f" stroke-width="16"/>
+ <path d="M57 147H199V184H57Z" fill="#805437" stroke="#51382a" stroke-width="5"/>
+ <path d="M69 154H187V174H69Z" fill="url(#woodgrain)"/>
+ <path d="M74 81L96 42 112 50 91 91M161 81L182 42 197 51 176 91" fill="#a9afb0" stroke="#4b5152" stroke-width="5"/>
+ <path d="M77 42L111 42M163 42L197 42" stroke="#d8b57c" stroke-width="8"/>
+ <path d="M20 204H236" stroke="#d4a36a" stroke-width="8"/>
+</g>
+<!-- 6 herbal drying rack -->
+<g transform="translate(256 256)">
+ <ellipse cx="128" cy="218" rx="105" ry="14" fill="#211b18" opacity=".3"/>
+ <path d="M40 40V202M216 40V202M40 55H216M40 111H216M40 167H216" stroke="#714b30" stroke-width="11"/>
+ <path d="M40 55H216M40 111H216M40 167H216" stroke="#d0a36a" stroke-width="4"/>
+ <g stroke="#557b48" stroke-width="6" fill="none">
+  <path d="M65 52Q57 78 73 97M90 52Q105 77 91 97M120 52Q107 77 123 97M151 52Q166 77 151 97M184 52Q174 77 190 97"/>
+  <path d="M65 108Q57 134 73 153M90 108Q105 133 91 153M120 108Q107 133 123 153M151 108Q166 133 151 153M184 108Q174 133 190 153"/>
+ </g>
+ <g fill="#c28caa"><circle cx="65" cy="58" r="9"/><circle cx="90" cy="58" r="9"/><circle cx="120" cy="58" r="9"/><circle cx="151" cy="58" r="9"/><circle cx="184" cy="58" r="9"/></g>
+ <path d="M30 204H226" stroke="#d4a36a" stroke-width="8"/>
+</g>
+<!-- 7 classroom desk -->
+<g transform="translate(512 256)">
+ <ellipse cx="128" cy="215" rx="100" ry="14" fill="#211b18" opacity=".3"/>
+ <path d="M34 89H222V128H34Z" fill="url(#oak)" stroke="#52372a" stroke-width="7"/>
+ <path d="M54 128V195M202 128V195" stroke="#65442e" stroke-width="13"/>
+ <path d="M49 74H207V88H49Z" fill="#e4bd7c"/>
+ <rect x="91" y="45" width="66" height="30" rx="3" fill="#e8dfc7" stroke="#795b3b" stroke-width="4"/>
+ <path d="M100 54H148M100 63H138" stroke="#8b7960" stroke-width="3"/>
+ <path d="M22 197H234" stroke="#d4a36a" stroke-width="8"/>
+</g>
+<!-- 8 fishing gear -->
+<g transform="translate(768 256)">
+ <ellipse cx="128" cy="218" rx="105" ry="14" fill="#211b18" opacity=".3"/>
+ <path d="M65 190L110 42" stroke="#78502f" stroke-width="8"/>
+ <path d="M110 42Q154 38 181 72" fill="none" stroke="#d3aa6d" stroke-width="5"/>
+ <path d="M181 72Q210 120 183 167" fill="none" stroke="#b4d1c5" stroke-width="3"/>
+ <path d="M183 167Q165 186 150 167Q137 150 154 137Q172 127 183 145Z" fill="#8cb7b5" stroke="#4e7778" stroke-width="5"/>
+ <path d="M50 193H205" stroke="#d4a36a" stroke-width="9"/>
+ <path d="M53 176Q75 143 96 176Z" fill="#b47b4d" stroke="#593c2c" stroke-width="5"/>
+ <path d="M59 177V199M90 177V199" stroke="#69472e" stroke-width="5"/>
+</g>
+</svg>
