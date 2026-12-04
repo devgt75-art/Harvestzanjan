@@ -229,8 +229,9 @@ func _talk_to_npc(index: int) -> void:
 			gold += 250
 			extra += "\n\n[Completed] The bridge is repaired! Reward: 250 gold."
 	else:
-		extra = "\n\nFriendship: %d hearts" % int(friendship[name])
-	_show_panel(name+" • "+n.job, n.line+extra+"\n\nPress E to greet again or close this panel.")
+		extra = "\n\n[Village request] " + str(n.quest)
+		extra += "\nFriendship: %d hearts" % int(friendship[name])
+	_show_panel(name+" • "+n.job, n.line+extra+"\n\nThe villagers remember kindness. Press Esc to close.")
 
 func _animal_action(animal: Dictionary) -> void:
 	if not animal.fed:
