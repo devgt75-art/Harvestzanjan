@@ -7,6 +7,7 @@ const FARMER_TEXTURE = preload("res://assets/sprites/farmer.svg")
 const VILLAGER_TEXTURE = preload("res://assets/sprites/villager.svg")
 const WORLD_TILES_TEXTURE = preload("res://assets/kenney/roguelikeSheet_transparent.png")
 const HARVEST_ATLAS = preload("res://assets/harvest/harvest_atlas.svg")
+const FARMER_WALK_SHEET = preload("res://assets/harvest/farmer_walk.svg")
 const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
@@ -57,6 +58,7 @@ const NPCS := [
 
 var player_pos := Vector2(730, 780)
 var facing := Vector2.DOWN
+var player_moving := false
 var velocity := Vector2.ZERO
 var day := 1
 var season_index := 0
@@ -196,7 +198,8 @@ func _handle_movement(delta: float) -> void:
 	if Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S): input.y += 1
 	if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A): input.x -= 1
 	if Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D): input.x += 1
-	if input.length() > 0:
+	player_moving = input.length() > 0.0
+	if player_moving:
 		input = input.normalized()
 		facing = input
 		var next := player_pos + input * SPEED * delta
@@ -1185,8 +1188,17 @@ func _draw_modular_character(position: Vector2, variant: int, size: Vector2) -> 
 	_draw_character_part(Vector2i(20 + variant % 8,1 + (variant / 8) % 8),destination)
 
 func _draw_player() -> void:
-	_draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
-	_draw_modular_character(player_pos,0,Vector2(64,64))
+	var direction_row := 0
+	if facing.y < -0.5:
+		direction_row = 3
+	elif absf(facing.x) > 0.5:
+		direction_row = 1 if facing.x < 0.0 else 2
+	var frame := 0
+	if player_moving:
+		frame = int(Time.get_ticks_msec()/135)%4
+	var source := Rect2(frame*32,direction_row*40,32,40)
+	var destination := Rect2(player_pos.x-32,player_pos.y-48,64,80)
+	draw_texture_rect_region(FARMER_WALK_SHEET,destination,source)
 
 func _draw_foreground_details() -> void:
 	if interior_id != "":
