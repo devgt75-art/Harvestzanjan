@@ -11,6 +11,7 @@ var panel: PanelContainer
 var panel_title: Label
 var panel_body: RichTextLabel
 var action_button: Button
+var gift_button: Button
 var tool_buttons: Array[Button] = []
 var touch_pad: Control
 
@@ -165,6 +166,11 @@ func _build_panel() -> void:
 	panel_body.add_theme_font_size_override("normal_font_size", 16)
 	panel_body.add_theme_color_override("default_color", Color(0.95,0.93,0.82))
 	col.add_child(panel_body)
+	gift_button = Button.new()
+	gift_button.text = "Give Gift  [G]"
+	gift_button.visible = false
+	gift_button.pressed.connect(func(): action_pressed.emit("gift"))
+	col.add_child(gift_button)
 	var close := Button.new()
 	close.text = "Close  [Tab / Esc]"
 	close.pressed.connect(func(): action_pressed.emit("close_panel"))
@@ -183,6 +189,7 @@ func set_tool(index: int) -> void:
 func show_panel(title: String, body: String) -> void:
 	panel_title.text = title
 	panel_body.text = body
+	gift_button.visible = title.contains(" • ")
 	panel.visible = true
 
 func hide_panel() -> void:
