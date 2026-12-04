@@ -226,8 +226,8 @@ func _interact() -> void:
 			_gather_resource(i)
 			return
 	if target.distance_to(Vector2(820,1040)) < 125 and day == 15:
-			_join_festival()
-			return
+		_join_festival()
+		return
 	if target.distance_to(Vector2(1735,700)) < 125:
 		inventory["Fish"] = int(inventory.get("Fish",0)) + 1
 		energy = maxf(0,energy-4)
