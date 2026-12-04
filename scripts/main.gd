@@ -1063,8 +1063,7 @@ func _draw_world() -> void:
 			var key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
 			var p: Dictionary = plots.get(key,{})
 			var center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
-			draw_rect(Rect2(center.x-23,center.y-23,46,46),Color("#76503a") if not p.is_empty() else Color("#a8784f"))
-			draw_rect(Rect2(center.x-20,center.y-20,40,40),Color("#8c6042") if not p.is_empty() else Color("#bd9063"))
+			_draw_harvest_sprite(Rect2(center.x-32,center.y-32,64,64),Vector2i(3,0) if not p.is_empty() else Vector2i(2,0))
 			if not p.is_empty():
 				if p.state == "tilled":
 					draw_line(center+Vector2(-14,-7),center+Vector2(14,-7),Color("#553b2e"),3)
@@ -1090,9 +1089,7 @@ func _draw_world() -> void:
 	_draw_river_bridge()
 	# fences and orchard
 	for x in range(1260,1580,48):
-		draw_rect(Rect2(x,760,8,90),Color("#745038"))
-		draw_line(Vector2(x-4,785),Vector2(x+14,785),Color("#c59a65"),5)
-		draw_line(Vector2(x-4,820),Vector2(x+14,820),Color("#c59a65"),5)
+		_draw_harvest_sprite(Rect2(x-12,752,48,80),Vector2i(6,0))
 	_draw_mine_entrance()
 	for pos in [Vector2(260,960),Vector2(330,1020),Vector2(420,1040),Vector2(1800,260),Vector2(1940,360),Vector2(2000,520)]:
 		_draw_tree(pos)
@@ -1218,15 +1215,9 @@ func _draw_foreground_details() -> void:
 		var rp: Vector2 = node.pos
 		match str(node.kind):
 			"Stone":
-				_draw_ellipse(rp+Vector2(0,8),Vector2(18,9),Color(0,0,0,0.18))
-				draw_colored_polygon(PackedVector2Array([rp+Vector2(-16,5),rp+Vector2(-11,-9),rp+Vector2(0,-17),rp+Vector2(15,-7),rp+Vector2(18,6)]),Color("#8b9691"))
-				draw_line(rp+Vector2(-8,-7),rp+Vector2(0,-14),Color("#d2d8ca"),3)
+				_draw_harvest_sprite(Rect2(rp.x-30,rp.y-36,60,60),Vector2i(4,1))
 			"Herb":
-				for j in range(3):
-					var stem := rp+Vector2((j-1)*7,8)
-					draw_line(stem,stem+Vector2((j-1)*4,-19),Color("#3d7545"),3)
-					draw_circle(stem+Vector2((j-1)*4,-19),4,Color("#d9b4ce"))
-					draw_circle(stem+Vector2((j-1)*4+4,-13),3,Color("#f0d18a"))
+				_draw_harvest_sprite(Rect2(rp.x-28,rp.y-34,56,56),Vector2i(7,0))
 	var tick := float(Time.get_ticks_msec())/1000.0
 	for i in range(NPCS.size()):
 		var n: Dictionary = NPCS[i]
