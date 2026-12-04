@@ -59,7 +59,7 @@ var resource_nodes := [
 	{"kind":"Herb","pos":Vector2(1590,480),"remaining":2},
 	{"kind":"Herb","pos":Vector2(1650,530),"remaining":2}
 ]
-var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0}
+var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0,"Darya":0,"Kian":0,"Laleh":0,"Nima":0,"Parisa":0,"Arman":0,"Homa":0,"Saman":0,"Shirin":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
 var interior_id := ""
@@ -128,6 +128,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_Q:
 			if active_panel.begins_with("Mina"):
 				_mina_quest()
+		KEY_G:
+			if active_panel.contains(" • "):
+				_give_npc_gift()
 		KEY_R:
 			if active_panel == "Farmhouse":
 				_close_panel()
@@ -463,6 +466,7 @@ func _talk_to_npc(index: int) -> void:
 	var n: Dictionary = NPCS[index]
 	var name: String = n.name
 	friendship[name] = int(friendship.get(name,0))+1
+	var hearts := int(friendship[name])
 	var extra := ""
 	if name == "Mina" and not quest_flags.turnip_delivery:
 		extra = "\n\n[Quest] " + n.quest + "\nProgress: %d / 3 turnips" % int(inventory.get("Turnip",0))
@@ -496,8 +500,43 @@ func _talk_to_npc(index: int) -> void:
 			extra += "\n\n[Chapter complete] The community garden is restored! Reward: 200 gold and 4 turnip seeds."
 	else:
 		extra = "\n\n[Village request] " + str(n.quest)
-		extra += "\nFriendship: %d hearts" % int(friendship[name])
+	if hearts >= 10:
+		extra += "\n\n[Close bond] %s trusts you deeply. A personal story has begun to unfold." % name
+	elif hearts >= 5:
+		extra += "\n\n[Friend] %s is beginning to consider you a true friend." % name
+	extra += "\n\nFriendship: %d / 10 hearts" % mini(10,hearts)
+	extra += "\nGift: press G while this conversation is open."
 	_show_panel(name+" • "+n.job, n.line+extra+"\n\nThe villagers remember kindness. Press Esc to close.")
+	_save_game()
+
+func _give_npc_gift() -> void:
+	var npc_name := active_panel.split(" • ")[0]
+	var gift := ""
+	var gift_value := 0
+	var gift_choices := ["Pumpkin","Tomato","Potato","Turnip","Egg","Milk","Fish","Herb","Festival Keepsake"]
+	for item in gift_choices:
+		if int(inventory.get(item,0)) > 0:
+			gift = item
+			break
+	if gift == "":
+		_say("You don't have anything suitable to give. Harvest crops or collect farm goods first.")
+		return
+	inventory[gift] = int(inventory[gift])-1
+	gift_value = 2 if gift in ["Turnip","Potato"] else (3 if gift in ["Tomato","Egg","Fish","Herb"] else 4)
+	if gift == "Festival Keepsake":
+		gift_value = 5
+	var birthday_days := {"Mina":4,"Reza":8,"Sara":11,"Omid":17,"Yasmin":21,"Farhad":25,"Darya":6,"Kian":13,"Laleh":19,"Nima":23,"Parisa":15,"Arman":27,"Homa":10,"Saman":3,"Shirin":24}
+	var birthday_today := ((day-1)%28)+1 == int(birthday_days.get(npc_name,0))
+	if birthday_today:
+		gift_value *= 2
+	friendship[npc_name] = mini(10,int(friendship.get(npc_name,0))+gift_value)
+	var response := "%s happily accepts your %s. Friendship +%d." % [npc_name,gift,gift_value]
+	if birthday_today:
+		response += "\nIt's their birthday! Your gift means twice as much."
+	if int(friendship[npc_name]) >= 10:
+		response += "\nYou've reached the highest friendship level. Their personal story is now unlocked."
+	_show_panel(npc_name+" • Gift received",response+"\n\nYour bond: %d / 10 hearts." % int(friendship[npc_name]))
+	_save_game()
 
 func _gather_resource(index: int) -> void:
 	var node: Dictionary = resource_nodes[index]
