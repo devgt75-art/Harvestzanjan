@@ -16,6 +16,23 @@ const CROP_DATA := {
 	"Pumpkin":{"days":8,"season":[2],"sell":180,"color":Color("#e98a32")}
 }
 const TOOL_NAMES := ["Hoe", "Watering Can", "Seeds", "Hand"]
+const PERSONAL_STORIES := {
+	"Mina":"Mina confides that she kept the store open through the valley's hardest winter because she promised her grandmother nobody would go hungry.",
+	"Reza":"Reza shows you his first handmade hammer. He hopes one day to teach a young apprentice the craft.",
+	"Sara":"Sara reveals she is documenting the valley's forgotten remedies so the village can care for itself.",
+	"Omid":"Omid tells you the river was where he learned to forgive his brother, and invites you to fish together someday.",
+	"Yasmin":"Yasmin shares her dream of turning the restored school into a place where every village child can learn.",
+	"Farhad":"Farhad admits he designed the bridge as a tribute to his father, who once connected the two riverbanks.",
+	"Darya":"Darya shares her secret recipe for saffron bread, passed down through three generations.",
+	"Kian":"Kian tells you he rescued his first lamb as a child and has cared for animals ever since.",
+	"Laleh":"Laleh shows you a pressed flower collection documenting rare plants from every corner of Mehrgan Valley.",
+	"Nima":"Nima admits he became a guard after failing to protect a friend, and now vows nobody will face danger alone.",
+	"Parisa":"Parisa plays the melody she wrote for the valley, inspired by the kindness of its people.",
+	"Arman":"Arman reveals a map of an abandoned mine and asks you to help preserve its history, not strip it bare.",
+	"Homa":"Homa shares the final page of your grandfather's journal, describing his hope that the village would reunite.",
+	"Saman":"Saman reads a letter from a family who returned to the valley because his deliveries kept their connection alive.",
+	"Shirin":"Shirin gives you her community supper recipe and asks you to help make it a village tradition."
+}
 const NPCS := [
 	{"name":"Mina","job":"Shopkeeper","pos":Vector2(510,410),"home":"General Store","line":"The valley is waking up again. Need seeds?","quest":"Bring me 3 fresh turnips and I'll share a rare seed."},
 	{"name":"Reza","job":"Blacksmith","pos":Vector2(900,400),"home":"Forge","line":"A good tool is a farmer's best friend.","quest":"The old mine has iron hidden in its lower tunnels."},
@@ -503,7 +520,7 @@ func _talk_to_npc(index: int) -> void:
 	else:
 		extra = "\n\n[Village request] " + str(n.quest)
 	if hearts >= 10:
-		extra += "\n\n[Close bond] %s trusts you deeply. A personal story has begun to unfold." % name
+		extra += "\n\n[Personal story unlocked]\n" + str(PERSONAL_STORIES.get(name,"This villager considers you family."))
 	elif hearts >= 5:
 		extra += "\n\n[Friend] %s is beginning to consider you a true friend." % name
 	extra += "\n\nFriendship: %d / 10 hearts" % mini(10,hearts)
@@ -536,7 +553,7 @@ func _give_npc_gift() -> void:
 	if birthday_today:
 		response += "\nIt's their birthday! Your gift means twice as much."
 	if int(friendship[npc_name]) >= 10:
-		response += "\nYou've reached the highest friendship level. Their personal story is now unlocked."
+		response += "\nYou've reached the highest friendship level. Their story: " + str(PERSONAL_STORIES.get(npc_name,"You have become close friends."))
 	_show_panel(npc_name+" • Gift received",response+"\n\nYour bond: %d / 10 hearts." % int(friendship[npc_name]))
 	_save_game()
 
