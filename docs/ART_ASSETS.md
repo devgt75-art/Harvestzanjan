@@ -19,3 +19,9 @@ The packs are free for commercial and personal use under CC0. Attribution is not
 - Use: original cohesive environment tiles, village buildings, trees, livestock, crops, tools and farm props.
 - License: original project artwork created for Harvest Zanjan; project-owned.
 - The SVG atlas is authored at 1024×768 with 128×128 cells and is rendered through a shared atlas helper in Godot.
+
+## Original farmer animation
+- Included file: `assets/harvest/farmer_walk.svg`
+- Use: 4 directions × 4 frames (down, left, right, up) for the playable farmer.
+- Animation: 135 ms per frame while moving; idle uses the first frame.
+- License: original project artwork created for Harvest Zanjan; project-owned.
