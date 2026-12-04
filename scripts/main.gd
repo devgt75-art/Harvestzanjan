@@ -61,6 +61,8 @@ func _process(delta: float) -> void:
 			_close_panel()
 		elif Input.is_key_pressed(KEY_B) and active_panel.begins_with("Mina"):
 			_buy_seeds()
+		elif Input.is_key_pressed(KEY_Q) and active_panel.begins_with("Mina"):
+			_mina_quest()
 		elif Input.is_key_pressed(KEY_R) and active_panel == "Farmhouse":
 			_close_panel()
 			_end_day()
@@ -138,7 +140,10 @@ func _interact() -> void:
 			best = d
 			nearest_npc = i
 	if best < 105:
-		_talk_to_npc(nearest_npc)
+		if NPCS[nearest_npc].name == "Mina":
+			_open_shop()
+		else:
+			_talk_to_npc(nearest_npc)
 		return
 	for animal in animal_states:
 		if target.distance_to(animal.pos) < 100:
@@ -255,8 +260,7 @@ func _open_shipping_bin() -> void:
 	_show_panel("Shipping Crate","Sold your farm goods for [color=gold]%d gold[/color].\n\nYour new balance: %d gold.\nThe market pays more for seasonal produce." % [total,gold])
 
 func _use_bed() -> void:
-	_show_panel("Farmhouse","The old wooden house is quiet and warm.\n\n[b]Rest until morning?[/b]\nYour energy will be restored and crops will grow.")
-	# Confirming with E while this panel is open is handled by the panel action.
+	_show_panel("Farmhouse","The old wooden house is quiet and warm.\n\n[b]Rest until morning?[/b]\nPress [b]R[/b] to sleep, restore energy, and grow your crops.")
 
 func _end_day() -> void:
 	day += 1
@@ -333,6 +337,11 @@ func _draw_world() -> void:
 	_draw_building(Rect2(600,820,170,130),"OLD SCHOOL",Color("#bd8958"))
 	_draw_building(Rect2(1040,1050,190,150),"WORKSHOP",Color("#8b6650"))
 	_draw_building(Rect2(1550,850,170,130),"FISHER HUT",Color("#9b7650"))
+	# shipping crate and farm details
+	draw_rect(Rect2(1000,660,54,42),Color("#8b5a35"))
+	draw_rect(Rect2(1004,664,46,34),Color("#b47a45"))
+	draw_line(Vector2(1006,680),Vector2(1048,680),Color("#6b432c"),4)
+	draw_string(ThemeDB.fallback_font,Vector2(985,650),"SHIPPING",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
 	# garden soil
 	for x in range(560,930,64):
 		for y in range(740,1000,64):
