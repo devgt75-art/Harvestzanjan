@@ -1123,17 +1123,24 @@ func _draw_festival_decor() -> void:
 		draw_circle(p+Vector2(0,-7),5,Color("#fff0cf"))
 
 func _draw_greenhouse(r: Rect2) -> void:
-	draw_rect(Rect2(r.position+Vector2(7,9),r.size),Color(0,0,0,0.2))
-	draw_rect(r,Color("#6b8f79"))
-	draw_rect(Rect2(r.position+Vector2(8,12),r.size-Vector2(16,20)),Color("#b9ded0",0.82))
-	for x in range(0,4):
-		var px := r.position.x+22+x*42
-		draw_line(Vector2(px,r.position.y+12),Vector2(px,r.position.y+r.size.y-12),Color("#587e68"),4)
+	_draw_ellipse(r.position+Vector2(r.size.x*0.5,r.size.y+7),Vector2(r.size.x*0.58,15),Color(0,0,0,0.22))
+	draw_rect(Rect2(r.position.x-5,r.position.y+15,r.size.x+10,r.size.y-5),Color("#476b55"))
+	draw_rect(r,Color("#7fae91"))
+	draw_rect(Rect2(r.position+Vector2(8,12),r.size-Vector2(16,20)),Color("#b9ded0",0.76))
+	# Glass panes, metal ribs and reflective highlights.
+	for x in range(0,5):
+		var px := r.position.x+18+x*39
+		draw_line(Vector2(px,r.position.y+13),Vector2(px,r.position.y+r.size.y-12),Color("#527c68"),4)
+		draw_line(Vector2(px+4,r.position.y+20),Vector2(px+4,r.position.y+r.size.y-22),Color("#e4f2dc",0.36),2)
+	for y in [38,82]:
+		draw_line(Vector2(r.position.x+12,r.position.y+y),Vector2(r.end.x-12,r.position.y+y),Color("#527c68"),3)
 	for x in range(0,4):
 		var px := r.position.x+28+x*40
-		draw_line(Vector2(px,r.position.y+55),Vector2(px,r.position.y+105),Color("#4c8b4e"),3)
-		draw_circle(Vector2(px,r.position.y+52),8,Color("#e0a05a"))
+		draw_line(Vector2(px,r.position.y+65),Vector2(px-3,r.position.y+112),Color("#4c8b4e"),3)
+		draw_circle(Vector2(px,r.position.y+61),8,Color("#e0a05a"))
+		draw_circle(Vector2(px-7,r.position.y+58),5,Color("#e7bd72"))
 	draw_rect(Rect2(r.position.x+r.size.x*0.43,r.position.y+r.size.y-55,38,55),Color("#5a4030"))
+	draw_rect(Rect2(r.position.x+r.size.x*0.43+5,r.position.y+r.size.y-50,28,45),Color("#8a6040"))
 	draw_string(ThemeDB.fallback_font,r.position+Vector2(12,r.size.y+20),"GREENHOUSE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _draw_building(r: Rect2, label: String, wall: Color) -> void:
@@ -1198,23 +1205,47 @@ func _draw_tree(p: Vector2) -> void:
 		draw_circle(p+berry,3,Color("#e4b66b"))
 
 func _draw_sign(p: Vector2, text: String) -> void:
-	draw_rect(Rect2(p.x-3,p.y,6,36),Color("#765039"))
-	draw_rect(Rect2(p.x-30,p.y-16,60,24),Color("#a77a4c"))
-	draw_string(ThemeDB.fallback_font,p+Vector2(-23,1),text,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#fff0d3"))
+	draw_rect(Rect2(p.x-4,p.y+2,8,42),Color("#513a2b"))
+	draw_rect(Rect2(p.x-34,p.y-20,68,31),Color("#5b402e"))
+	draw_rect(Rect2(p.x-31,p.y-17,62,25),Color("#b58a54"))
+	draw_line(Vector2(p.x-27,p.y-13),Vector2(p.x+27,p.y-13),Color("#e0bd7d"),2)
+	draw_string(ThemeDB.fallback_font,p+Vector2(-27,1),text,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#fff0d3"))
 
 func _draw_crop(p: Vector2, plot: Dictionary) -> void:
 	var growth := int(plot.growth)
+	var crop_name := str(plot.get("crop","Turnip"))
 	if plot.state == "harvest":
-		draw_circle(p+Vector2(0,-12),14,Color("#4c9a4f"))
-		draw_circle(p+Vector2(-10,-3),10,Color("#e8a43d"))
-		draw_circle(p+Vector2(10,-2),10,Color("#e8a43d"))
+		# Mature crops have visible stems, leaves and produce silhouettes.
+		for j in range(3):
+			var dx := (j-1)*11
+			draw_line(p+Vector2(dx,13),p+Vector2(dx-2,-15),Color("#367747"),4)
+			draw_ellipse(p+Vector2(dx-7,-11),Vector2(8,4),Color("#5e9d50"))
+			draw_ellipse(p+Vector2(dx+6,-17),Vector2(8,4),Color("#70ad57"))
+		var produce := Color(str(CROP_DATA.get(crop_name,{}).get("color","#e9d8bd")))
+		if crop_name == "Pumpkin":
+			draw_ellipse(p+Vector2(0,-8),Vector2(17,12),produce)
+			draw_line(p+Vector2(0,-19),p+Vector2(1,-25),Color("#547d3e"),3)
+			for dx in [-7,0,7]:
+				draw_arc(p+Vector2(dx,-8),10,-1.2,1.2,12,produce.darkened(0.18),1.5)
+		elif crop_name == "Tomato":
+			for dx in [-9,5]:
+				draw_circle(p+Vector2(dx,-10),8,produce)
+				draw_line(p+Vector2(dx,-18),p+Vector2(dx+2,-22),Color("#39784a"),2)
+		elif crop_name == "Potato":
+			draw_ellipse(p+Vector2(-7,-8),Vector2(8,6),produce)
+			draw_ellipse(p+Vector2(8,-5),Vector2(8,6),produce)
+		else:
+			draw_ellipse(p+Vector2(0,-8),Vector2(10,9),produce)
+			draw_ellipse(p+Vector2(-8,-4),Vector2(7,6),Color("#f5ead7"))
 	else:
-		var height := 8+growth*4
-		draw_line(p+Vector2(0,12),p+Vector2(0,12-height),Color("#3d8248"),4)
-		draw_line(p+Vector2(0,2),p+Vector2(-10,-5-height),Color("#5d9d4e"),3)
-		draw_line(p+Vector2(0,1),p+Vector2(10,-5-height),Color("#5d9d4e"),3)
+		var height := 7+growth*5
+		draw_line(p+Vector2(0,13),p+Vector2(0,13-height),Color("#367747"),4)
+		draw_line(p+Vector2(0,3),p+Vector2(-12,-5-height),Color("#4f9149"),4)
+		draw_line(p+Vector2(0,3),p+Vector2(12,-5-height),Color("#5d9d4e"),4)
+		draw_ellipse(p+Vector2(-9,-5-height),Vector2(8,4),Color("#6eaa58"))
+		draw_ellipse(p+Vector2(10,-5-height),Vector2(8,4),Color("#78b45d"))
 		if growth >= 2:
-			draw_circle(p+Vector2(0,-height-4),5,Color("#f0c86c"))
+			draw_circle(p+Vector2(0,-height-5),5,Color("#f0c86c"))
 
 func _draw_atlas_tile(destination: Rect2, cell: Vector2i) -> void:
 	var source := Rect2((cell.x - 1) * 17,(cell.y - 1) * 17,16,16)
