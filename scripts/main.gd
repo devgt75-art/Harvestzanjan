@@ -15,7 +15,7 @@ const CROP_DATA := {
 	"Tomato":{"days":6,"season":[1,2],"sell":105,"color":Color("#d95c45")},
 	"Pumpkin":{"days":8,"season":[2],"sell":180,"color":Color("#e98a32")}
 }
-const TOOL_NAMES := ["Hoe", "Watering Can", "Seeds", "Hand"]
+const TOOL_NAMES := ["Hoe", "Watering Can", "Seeds", "Pickaxe"]
 const RECIPES := [{"name":"Herb Vegetable Stew","ingredients":{"Turnip":1,"Potato":1,"Herb":1},"energy":45,"description":"A warming garden stew."},{"name":"River Fish Soup","ingredients":{"Fish":1,"Herb":1},"energy":40,"description":"Fresh river fish simmered with herbs."},{"name":"Country Omelet","ingredients":{"Egg":1,"Milk":1},"energy":35,"description":"A fluffy farm-fresh omelet."},{"name":"Roasted Pumpkin","ingredients":{"Pumpkin":1},"energy":30,"description":"Sweet roasted pumpkin."},{"name":"Tomato Turnip Salad","ingredients":{"Tomato":1,"Turnip":1},"energy":25,"description":"A crisp garden salad."}]
 const PERSONAL_STORIES := {
 	"Mina":"Mina confides that she kept the store open through the valley's hardest winter because she promised her grandmother nobody would go hungry.",
@@ -65,7 +65,7 @@ var selected_crop := "Turnip"
 var tool_level := 0
 var festival_claimed := {"Spring":false,"Summer":false,"Autumn":false,"Winter":false}
 var weather := "Sunny"
-var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0}
+var inventory := {"Turnip":2,"Potato":0,"Tomato":0,"Pumpkin":0,"Turnip Seeds":8,"Potato Seeds":0,"Tomato Seeds":0,"Pumpkin Seeds":0,"Wood":4,"Stone":2,"Herb":0,"Fish":0,"Milk":0,"Egg":0,"Copper Ore":0,"Iron Ore":0,"Coal":0,"Crystal":0,"Copper Bar":0,"Iron Bar":0}
 var plots: Dictionary = {}
 var animal_states := [{"kind":"Chicken","pos":Vector2(1390,830),"fed":false,"ready":true},{"kind":"Cow","pos":Vector2(1490,850),"fed":false,"ready":true},{"kind":"Chicken","pos":Vector2(1350,900),"fed":false,"ready":true}]
 var resource_nodes := [
@@ -77,6 +77,7 @@ var resource_nodes := [
 	{"kind":"Herb","pos":Vector2(1590,480),"remaining":2},
 	{"kind":"Herb","pos":Vector2(1650,530),"remaining":2}
 ]
+var mine_nodes := [{"ore":"Copper Ore","pos":Vector2(310,330),"remaining":3},{"ore":"Copper Ore","pos":Vector2(850,300),"remaining":3},{"ore":"Coal","pos":Vector2(470,560),"remaining":2},{"ore":"Iron Ore","pos":Vector2(900,600),"remaining":2},{"ore":"Crystal","pos":Vector2(680,700),"remaining":1}]
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0,"Darya":0,"Kian":0,"Laleh":0,"Nima":0,"Parisa":0,"Arman":0,"Homa":0,"Saman":0,"Shirin":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
@@ -143,6 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_C:
 			if interior_id == "workshop" and (active_panel.begins_with("Farhad") or active_panel == ""):
 				_craft_sprinkler()
+		KEY_S:
+			if interior_id == "forge" and (active_panel.begins_with("Reza") or active_panel == ""):
+				_smelt_ore()
 		KEY_Q:
 			if active_panel.begins_with("Mina"):
 				_mina_quest()
@@ -225,7 +229,7 @@ func _interact() -> void:
 		_interior_interact()
 		return
 	var target := player_pos + facing * 58.0
-	var doors := [{"id":"farmhouse","pos":Vector2(678,710)},{"id":"store","pos":Vector2(437,410)},{"id":"forge","pos":Vector2(877,410)},{"id":"herbal","pos":Vector2(1302,500)},{"id":"school","pos":Vector2(673,950)},{"id":"workshop","pos":Vector2(1122,1200)},{"id":"hut","pos":Vector2(1635,980)}]
+	var doors := [{"id":"farmhouse","pos":Vector2(678,710)},{"id":"store","pos":Vector2(437,410)},{"id":"forge","pos":Vector2(877,410)},{"id":"herbal","pos":Vector2(1302,500)},{"id":"school","pos":Vector2(673,950)},{"id":"workshop","pos":Vector2(1122,1200)},{"id":"hut","pos":Vector2(1635,980)},{"id":"mine","pos":Vector2(1900,260)}]
 	for door in doors:
 		if target.distance_to(door.pos) < 92:
 			_enter_building(str(door.id),door.pos)
@@ -294,6 +298,20 @@ func _interior_interact() -> void:
 		return
 	if interior_id == "farmhouse" and player_pos.distance_to(Vector2(600,665)) < 125:
 		_use_bed()
+		return
+	if interior_id == "mine":
+		var target := player_pos + facing * 58.0
+		var nearest := -1
+		var best := 99999.0
+		for i in range(mine_nodes.size()):
+			var distance: float = target.distance_to(mine_nodes[i].pos)
+			if distance < best:
+				best = distance
+				nearest = i
+		if nearest >= 0 and best < 105:
+			_mine_ore(nearest)
+			return
+		_show_panel("Old Mountain Mine","Veins of copper, iron, coal and a rare crystal are embedded in the walls.\n\nSelect tool 4 (Pickaxe), face a deposit and press E to mine. Deposits recover after sleeping.")
 		return
 	if player_pos.y < 300:
 		match interior_id:
@@ -378,6 +396,42 @@ func _open_forge() -> void:
 	var status := "Maximum tool quality reached." if tool_level >= 3 else "Upgrade cost: %d gold, %d wood, %d stone.\nPress U at the forge to upgrade." % [cost,wood_cost,stone_cost]
 	_show_panel("Reza's Forge","TOOL QUALITY: %d / 3\n\nBetter tools use less energy and make farm work easier.\n%s\n\nMaterials: %d gold • %d wood • %d stone" % [tool_level,status,gold,int(inventory.get("Wood",0)),int(inventory.get("Stone",0))])
 
+func _smelt_ore() -> void:
+	if int(inventory.get("Copper Ore",0)) >= 3 and int(inventory.get("Coal",0)) >= 1:
+		inventory["Copper Ore"] = int(inventory["Copper Ore"])-3
+		inventory["Coal"] = int(inventory["Coal"])-1
+		inventory["Copper Bar"] = int(inventory.get("Copper Bar",0))+1
+		_say("Smelted a Copper Bar. Reza nods approvingly.")
+	elif int(inventory.get("Iron Ore",0)) >= 3 and int(inventory.get("Coal",0)) >= 1:
+		inventory["Iron Ore"] = int(inventory["Iron Ore"])-3
+		inventory["Coal"] = int(inventory["Coal"])-1
+		inventory["Iron Bar"] = int(inventory.get("Iron Bar",0))+1
+		_say("Smelted an Iron Bar. A fine piece of metalwork!")
+	else:
+		_say("Smelting needs 3 copper or iron ore and 1 coal.")
+	_save_game()
+	_open_forge()
+
+func _mine_ore(index: int) -> void:
+	if selected_tool != 3:
+		_say("This deposit is solid rock. Select tool 4 — Pickaxe.")
+		return
+	var node: Dictionary = mine_nodes[index]
+	if int(node.remaining) <= 0:
+		_say("This vein is exhausted. It will recover after you sleep.")
+		return
+	if energy < 5:
+		_say("You're too tired to mine. Rest at home to recover energy.")
+		return
+	node.remaining = int(node.remaining)-1
+	mine_nodes[index] = node
+	var ore := str(node.ore)
+	inventory[ore] = int(inventory.get(ore,0))+1
+	energy -= 5
+	_say("Mined 1 %s. Backpack: %d. Energy: %d." % [ore,int(inventory[ore]),int(energy)])
+	_save_game()
+	queue_redraw()
+
 func _upgrade_tools() -> void:
 	if tool_level >= 3:
 		_say("Your tools are already at master quality.")
@@ -421,6 +475,7 @@ func _draw_interior() -> void:
 		"school": wall=Color("#8b674d"); floor=Color("#c2a17a")
 		"workshop": wall=Color("#75513e"); floor=Color("#aa805b")
 		"hut": wall=Color("#6b6654"); floor=Color("#b49a70")
+		"mine": wall=Color("#292d31"); floor=Color("#55514b")
 	draw_rect(Rect2(0,0,1200,900),wall)
 	draw_rect(Rect2(55,55,1090,790),floor)
 	for x in range(75,1130,64):
@@ -467,8 +522,11 @@ func _draw_interior() -> void:
 			draw_rect(Rect2(350,150,500,110),Color("#6a4b37"))
 		"hut":
 			draw_rect(Rect2(420,600,360,80),Color("#6b513c"))
-	var labels := {"farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT"}
+	var labels := {"mine":"OLD MOUNTAIN MINE","farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT"}
 	draw_string(ThemeDB.fallback_font,Vector2(390,105),str(labels.get(interior_id,"MEHRGAN VALLEY")),HORIZONTAL_ALIGNMENT_CENTER,420,18,Color("#fff0cf"))
+	if interior_id == "mine":
+		for node in mine_nodes:
+			_draw_ore_node(node)
 	draw_rect(Rect2(535,805,130,40),Color("#4c382b"))
 	draw_rect(Rect2(548,810,104,30),Color("#b98b5b"))
 	draw_string(ThemeDB.fallback_font,Vector2(570,800),"EXIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
@@ -685,6 +743,8 @@ func _end_day() -> void:
 		a.ready = true
 	for node in resource_nodes:
 		node.remaining = 3 if node.kind == "Tree" else 2
+	for node in mine_nodes:
+		node.remaining = 3 if node.ore == "Copper Ore" else (2 if node.ore in ["Iron Ore","Coal"] else 1)
 	_save_game()
 	_say("A new day begins. The valley is full of possibility.")
 
@@ -776,6 +836,7 @@ func _draw_world() -> void:
 		draw_rect(Rect2(x,760,8,90),Color("#745038"))
 		draw_line(Vector2(x-4,785),Vector2(x+14,785),Color("#c59a65"),5)
 		draw_line(Vector2(x-4,820),Vector2(x+14,820),Color("#c59a65"),5)
+	_draw_mine_entrance()
 	for pos in [Vector2(260,960),Vector2(330,1020),Vector2(420,1040),Vector2(1800,260),Vector2(1940,360),Vector2(2000,520)]:
 		_draw_tree(pos)
 	# signs and flower clusters
@@ -787,6 +848,28 @@ func _draw_world() -> void:
 		if not Rect2(550,720,400,310).has_point(Vector2(px,py)):
 			draw_circle(Vector2(px,py),3,Color("#f4d28a"))
 			draw_circle(Vector2(px+4,py+2),2,Color("#d98285"))
+
+func _draw_ore_node(node: Dictionary) -> void:
+	var p: Vector2 = node.pos
+	var ore := str(node.ore)
+	if int(node.remaining) <= 0:
+		draw_polygon(PackedVector2Array([p+Vector2(-25,13),p+Vector2(-18,-12),p+Vector2(3,-21),p+Vector2(27,-7),p+Vector2(20,17)]),Color("#45484a"))
+		return
+	var mineral := Color("#c47b50")
+	if ore == "Iron Ore": mineral=Color("#aeb8bf")
+	elif ore == "Coal": mineral=Color("#282b30")
+	elif ore == "Crystal": mineral=Color("#7ed7d0")
+	draw_polygon(PackedVector2Array([p+Vector2(-30,12),p+Vector2(-24,-15),p+Vector2(-5,-28),p+Vector2(23,-18),p+Vector2(31,9),p+Vector2(12,25),p+Vector2(-19,22)]),Color("#777d80"))
+	for offset in [Vector2(-10,-8),Vector2(9,-12),Vector2(12,8)]:
+		draw_circle(p+offset,5,mineral)
+	draw_string(ThemeDB.fallback_font,p+Vector2(-35,42),ore.replace(" Ore",""),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
+
+func _draw_mine_entrance() -> void:
+	var center := Vector2(1900,260)
+	draw_polygon(PackedVector2Array([center+Vector2(-58,35),center+Vector2(-48,-12),center+Vector2(-20,-48),center+Vector2(18,-52),center+Vector2(52,-18),center+Vector2(60,35)]),Color("#56514a"))
+	draw_polygon(PackedVector2Array([center+Vector2(-29,34),center+Vector2(-25,-8),center+Vector2(0,-29),center+Vector2(27,-5),center+Vector2(31,34)]),Color("#17191c"))
+	draw_rect(Rect2(center+Vector2(-38,34),Vector2(76,8)),Color("#765039"))
+	draw_string(ThemeDB.fallback_font,center+Vector2(-48,60),"OLD MINE",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 
 func _draw_festival_decor() -> void:
 	var banner_colors := [Color("#e9a1a1"),Color("#e9b65e"),Color("#c98b55"),Color("#a8c8d8")]
@@ -906,7 +989,10 @@ func _draw_river_bridge() -> void:
 		draw_string(ThemeDB.fallback_font,Vector2(1710,650),"EASTERN TRAIL OPEN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
 
 func _save_game() -> void:
-	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed}
+	var mine_remaining: Array = []
+	for node in mine_nodes:
+		mine_remaining.append(int(node.remaining))
+	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags,"tool_level":tool_level,"festival_claimed":festival_claimed,"mine_nodes":mine_remaining}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -930,6 +1016,9 @@ func _load_game() -> void:
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
 	tool_level = clampi(int(parsed.get("tool_level",0)),0,3)
+	var saved_mine: Array = parsed.get("mine_nodes",[])
+	for i in range(mini(saved_mine.size(),mine_nodes.size())):
+		mine_nodes[i].remaining = int(saved_mine[i])
 	var saved_festivals: Dictionary = parsed.get("festival_claimed",{})
 	for season_name in festival_claimed.keys():
 		festival_claimed[season_name] = bool(saved_festivals.get(season_name,false))
