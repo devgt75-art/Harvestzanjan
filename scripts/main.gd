@@ -243,7 +243,9 @@ func _interact() -> void:
 		if str(door.id) in farm_buildings and not bool(farm_buildings[str(door.id)]):
 			continue
 		if target.distance_to(door.pos) < 92:
-			if str(door.id) in ["coop","barn","greenhouse"]:
+			if str(door.id) == "greenhouse":
+				_enter_building("greenhouse",door.pos)
+			elif str(door.id) in ["coop","barn"]:
 				_open_farm_structure(str(door.id))
 			else:
 				_enter_building(str(door.id),door.pos)
@@ -546,6 +548,7 @@ func _draw_interior() -> void:
 		"workshop": wall=Color("#75513e"); floor=Color("#aa805b")
 		"hut": wall=Color("#6b6654"); floor=Color("#b49a70")
 		"mine": wall=Color("#292d31"); floor=Color("#55514b")
+		"greenhouse": wall=Color("#789c85"); floor=Color("#b7d5b1")
 	draw_rect(Rect2(0,0,1200,900),wall)
 	draw_rect(Rect2(55,55,1090,790),floor)
 	for x in range(75,1130,64):
@@ -597,6 +600,19 @@ func _draw_interior() -> void:
 	if interior_id == "mine":
 		for node in mine_nodes:
 			_draw_ore_node(node)
+	if interior_id == "greenhouse":
+		for x in range(320,900,64):
+			for y in range(250,650,64):
+				var bed_key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
+				var bed: Dictionary = plots.get(bed_key,{})
+				var bed_center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
+				draw_rect(Rect2(bed_center.x-24,bed_center.y-24,48,48),Color("#76503a") if not bed.is_empty() else Color("#a8784f"))
+				draw_rect(Rect2(bed_center.x-20,bed_center.y-20,40,40),Color("#8c6042") if not bed.is_empty() else Color("#bd9063"))
+				if not bed.is_empty():
+					if bed.state == "tilled":
+						draw_line(bed_center+Vector2(-14,-7),bed_center+Vector2(14,-7),Color("#553b2e"),3)
+					else:
+						_draw_crop(bed_center,bed)
 	draw_rect(Rect2(535,805,130,40),Color("#4c382b"))
 	draw_rect(Rect2(548,810,104,30),Color("#b98b5b"))
 	draw_string(ThemeDB.fallback_font,Vector2(570,800),"EXIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
@@ -610,7 +626,7 @@ func _use_tool(target: Vector2) -> void:
 		if energy < hoe_cost: _say("You're exhausted. Sleep to restore your energy."); return
 		energy -= hoe_cost
 		if plot.is_empty():
-			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day,"location":"greenhouse" if farm_buildings.greenhouse and target.x >= 1060 and target.x <= 1290 and target.y >= 1050 and target.y <= 1270 else "farm"}
+			plots[key] = {"state":"tilled","crop":"","growth":0,"watered":false,"day_planted":day,"location":"greenhouse" if interior_id == "greenhouse" else "farm"}
 			_say("Soil prepared. Select Seeds to plant something.")
 		elif plot.state == "harvest":
 			var crop: String = plot.crop
@@ -902,17 +918,7 @@ func _draw_world() -> void:
 					draw_line(center+Vector2(-14,3),center+Vector2(14,3),Color("#553b2e"),3)
 				else:
 					_draw_crop(center,p)
-	if farm_buildings.greenhouse:
-		for x in range(1100,1290,64):
-			for y in range(1070,1260,64):
-				var greenhouse_key := str(roundi(x/64.0))+","+str(roundi(y/64.0))
-				var greenhouse_plot: Dictionary = plots.get(greenhouse_key,{})
-				var greenhouse_center := Vector2(roundi(x/64.0)*64,roundi(y/64.0)*64)
-				draw_rect(Rect2(greenhouse_center.x-23,greenhouse_center.y-23,46,46),Color("#76503a") if not greenhouse_plot.is_empty() else Color("#a8784f"))
-				draw_rect(Rect2(greenhouse_center.x-20,greenhouse_center.y-20,40,40),Color("#8c6042") if not greenhouse_plot.is_empty() else Color("#bd9063"))
-				if not greenhouse_plot.is_empty() and greenhouse_plot.state == "growing":
-					_draw_crop(greenhouse_center,greenhouse_plot)
-	# river
+		# river
 	draw_polygon(PackedVector2Array([Vector2(1730,0),Vector2(1860,0),Vector2(1800,390),Vector2(1910,710),Vector2(1790,1040),Vector2(1890,1300),Vector2(1780,1600),Vector2(1640,1600),Vector2(1730,1280),Vector2(1640,1030),Vector2(1740,710),Vector2(1630,400)]),Color("#4e9eaf"))
 	for i in range(18):
 		var yy := float(i)*85+25
