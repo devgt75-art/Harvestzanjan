@@ -292,6 +292,9 @@ func _interior_interact() -> void:
 	if player_pos.distance_to(Vector2(600, 790)) < 125 or (player_pos.y > 730 and absf(player_pos.x-600) < 150):
 		_leave_building()
 		return
+	if interior_id == "farmhouse" and player_pos.distance_to(Vector2(600,665)) < 125:
+		_use_bed()
+		return
 	if player_pos.y < 300:
 		match interior_id:
 			"store":
