@@ -431,8 +431,8 @@ func _cook_meal() -> void:
 	_show_panel("Kitchen", "You do not have enough ingredients for any recipe yet. Grow crops, collect animal products, and fish by the river.")
 func _open_forge() -> void:
 	var next_level := tool_level + 1
-	var cost := [0,250,650,1400][next_level]
-	var requirement := ["None","2 Copper Bars","3 Iron Bars","5 Iron Bars + 2 Crystals"][next_level]
+	var cost: int = [0,250,650,1400][next_level]
+	var requirement: String = ["None","2 Copper Bars","3 Iron Bars","5 Iron Bars + 2 Crystals"][next_level]
 	var tier_names := ["Worn","Copper","Iron","Masterwork"]
 	var status := "Your tools have reached Masterwork quality." if tool_level >= 3 else "%s → %s\nUpgrade: %d gold + %s\nPress U to upgrade." % [tier_names[tool_level],tier_names[next_level],cost,requirement]
 	var smelting := "Copper Bar: 3 Copper Ore + 1 Coal\nIron Bar: 3 Iron Ore + 1 Coal\nPress S to smelt the first available bar."
@@ -580,7 +580,7 @@ func _buy_hay() -> void:
 	_open_animal_market()
 
 func _open_farm_structure(kind: String) -> void:
-	var title := {"coop":"Chicken Coop","barn":"Dairy Barn","greenhouse":"Greenhouse"}[kind]
+	var title: String = {"coop":"Chicken Coop","barn":"Dairy Barn","greenhouse":"Greenhouse"}[kind]
 	var body := ""
 	if kind == "coop":
 		body = "Your chickens live here. Feed each chicken by interacting with it, then collect eggs when they are ready.\n\nActive coop capacity: 2 chickens."
@@ -1073,13 +1073,13 @@ func _draw_ore_node(node: Dictionary) -> void:
 	var p: Vector2 = node.pos
 	var ore := str(node.ore)
 	if int(node.remaining) <= 0:
-		draw_polygon(PackedVector2Array([p+Vector2(-25,13),p+Vector2(-18,-12),p+Vector2(3,-21),p+Vector2(27,-7),p+Vector2(20,17)]),Color("#45484a"))
+		draw_polygon(PackedVector2Array([p+Vector2(-25,13),p+Vector2(-18,-12),p+Vector2(3,-21),p+Vector2(27,-7),p+Vector2(20,17)]),PackedColorArray([Color("#45484a")]))
 		return
 	var mineral := Color("#c47b50")
 	if ore == "Iron Ore": mineral=Color("#aeb8bf")
 	elif ore == "Coal": mineral=Color("#282b30")
 	elif ore == "Crystal": mineral=Color("#7ed7d0")
-	draw_polygon(PackedVector2Array([p+Vector2(-30,12),p+Vector2(-24,-15),p+Vector2(-5,-28),p+Vector2(23,-18),p+Vector2(31,9),p+Vector2(12,25),p+Vector2(-19,22)]),Color("#777d80"))
+	draw_polygon(PackedVector2Array([p+Vector2(-30,12),p+Vector2(-24,-15),p+Vector2(-5,-28),p+Vector2(23,-18),p+Vector2(31,9),p+Vector2(12,25),p+Vector2(-19,22)]),PackedColorArray([Color("#777d80")]))
 	for offset in [Vector2(-10,-8),Vector2(9,-12),Vector2(12,8)]:
 		draw_circle(p+offset,5,mineral)
 	draw_string(ThemeDB.fallback_font,p+Vector2(-35,42),ore.replace(" Ore",""),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fff0cf"))
@@ -1160,7 +1160,7 @@ func _draw_atlas_tile(destination: Rect2, cell: Vector2i) -> void:
 
 func _draw_character_part(cell: Vector2i, destination: Rect2, tint: Color = Color.WHITE) -> void:
 	var source := Rect2((cell.x - 1) * 17,(cell.y - 1) * 17,16,16)
-	draw_texture_rect_region(CHARACTER_TEXTURE,destination,source,false,tint)
+	draw_texture_rect_region(CHARACTER_TEXTURE,destination,source,tint)
 
 func _draw_modular_character(position: Vector2, variant: int, size: Vector2) -> void:
 	var destination := Rect2(position - size * 0.5,size)
@@ -1238,7 +1238,7 @@ func _draw_livestock(animal: Dictionary, index: int, tick: float) -> void:
 
 func draw_ellipse_placeholder(center: Vector2) -> void:
 	_draw_ellipse(center+Vector2(0,7),Vector2(17,9),Color("#858b88"))
-	draw_polygon(PackedVector2Array([center+Vector2(-14,4),center+Vector2(-5,-10),center+Vector2(7,-13),center+Vector2(16,3)]),Color("#aeb6ae"))
+	draw_polygon(PackedVector2Array([center+Vector2(-14,4),center+Vector2(-5,-10),center+Vector2(7,-13),center+Vector2(16,3)]),PackedColorArray([Color("#aeb6ae")]))
 	draw_line(center+Vector2(-7,-3),center+Vector2(6,-6),Color("#d6dbd0"),2)
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
