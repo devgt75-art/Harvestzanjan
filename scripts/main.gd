@@ -246,6 +246,18 @@ func _buy_seeds() -> void:
 	inventory["Seeds"] = int(inventory.get("Seeds",0)) + 5
 	_show_panel("Purchase complete","Bought 5 turnip seeds for 60 gold.\nSeeds in backpack: %d\nGold remaining: %d" % [inventory["Seeds"],gold])
 
+func _mina_quest() -> void:
+	if quest_flags.turnip_delivery:
+		_show_panel("Mina's Request","Thank you again for helping the shop. The valley needs more people like you.")
+	elif int(inventory.get("Turnip",0)) >= 3:
+		inventory["Turnip"] -= 3
+		inventory["Seeds"] = int(inventory.get("Seeds",0)) + 12
+		gold += 100
+		quest_flags.turnip_delivery = true
+		_show_panel("Request completed","Mina smiles. You delivered 3 turnips and received 12 seeds plus 100 gold.")
+	else:
+		_show_panel("Mina's Request","Bring Mina 3 turnips.\nProgress: %d / 3\nReward: 12 seeds + 100 gold." % int(inventory.get("Turnip",0)))
+
 func _open_shipping_bin() -> void:
 	var total := 0
 	for crop in CROP_DATA:
