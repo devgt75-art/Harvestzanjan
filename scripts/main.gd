@@ -9,6 +9,7 @@ const WORLD_TILES_TEXTURE = preload("res://assets/kenney/roguelikeSheet_transpar
 const HARVEST_ATLAS = preload("res://assets/harvest/harvest_atlas.svg")
 const FARMER_WALK_SHEET = preload("res://assets/harvest/farmer_walk.svg")
 const LIVESTOCK_WALK_SHEET = preload("res://assets/harvest/livestock_walk.svg")
+const CROP_GROWTH_ATLAS = preload("res://assets/harvest/crop_growth_atlas.svg")
 const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
@@ -1165,14 +1166,18 @@ func _draw_sign(p: Vector2, text: String) -> void:
 
 func _draw_crop(p: Vector2, plot: Dictionary) -> void:
 	var crop_name := str(plot.get("crop","Turnip"))
-	var cell := Vector2i(4,4)
+	var row := 0
 	match crop_name:
-		"Potato": cell = Vector2i(5,4)
-		"Tomato": cell = Vector2i(6,4)
-		"Pumpkin": cell = Vector2i(7,4)
-	var scale := 0.42 if str(plot.get("state","")) != "harvest" else 0.58
-	var size := Vector2(128,128)*scale
-	_draw_harvest_sprite(Rect2(p-size*0.5+Vector2(0,8),size),cell)
+		"Potato": row = 1
+		"Tomato": row = 2
+		"Pumpkin": row = 3
+	var growth := int(plot.get("growth",0))
+	var days_needed := int(CROP_DATA.get(crop_name,{"days":4}).get("days",4))
+	var stage := 3 if str(plot.get("state","")) == "harvest" else clampi(int(floor(float(growth) / float(maxi(1,days_needed)) * 3.0)),0,2)
+	var source := Rect2(stage * 128,row * 128,128,128)
+	var size := Vector2(70,70) if stage == 0 else Vector2(82,82) if stage == 1 else Vector2(94,94) if stage == 2 else Vector2(104,104)
+	var destination := Rect2(p-size*0.5+Vector2(0,5),size)
+	draw_texture_rect_region(CROP_GROWTH_ATLAS,destination,source)
 
 func _draw_harvest_sprite(destination: Rect2, cell: Vector2i) -> void:
 	var source := Rect2(cell.x*128,cell.y*128,128,128)
