@@ -11,6 +11,7 @@ const FARMER_WALK_SHEET = preload("res://assets/harvest/farmer_walk.svg")
 const LIVESTOCK_WALK_SHEET = preload("res://assets/harvest/livestock_walk.svg")
 const CROP_GROWTH_ATLAS = preload("res://assets/harvest/crop_growth_atlas.svg")
 const BUILDINGS_ATLAS = preload("res://assets/harvest/buildings_atlas.svg")
+const INTERIOR_PROPS_ATLAS = preload("res://assets/harvest/interior_props_atlas.svg")
 const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
@@ -668,77 +669,35 @@ func _draw_interior() -> void:
 		draw_rect(Rect2(wx+7,79,136,64),Color("#d7e8ce",0.42))
 		draw_line(Vector2(wx+75,72),Vector2(wx+75,150),Color("#f3dfb7"),5)
 		draw_line(Vector2(wx,111),Vector2(wx+150,111),Color("#f3dfb7"),5)
-	# Room-specific furniture and props.
+	# Room-specific furniture uses authored transparent pixel-art props.
 	match interior_id:
 		"farmhouse":
-			draw_rect(Rect2(420,118,360,104),Color("#573c2d"))
-			draw_rect(Rect2(432,128,336,82),Color("#b47b4d"))
-			draw_rect(Rect2(480,600,240,125),Color("#60432f"))
-			draw_rect(Rect2(492,610,216,90),Color("#c19a69"))
-			draw_rect(Rect2(500,620,200,12),Color("#e2c18a"))
-			draw_rect(Rect2(540,310,120,75),Color("#704a34"))
-			draw_rect(Rect2(525,295,150,18),Color("#d2b07c"))
-			draw_rect(Rect2(180,420,120,90),Color("#76513b"))
-			draw_circle(Vector2(240,450),24,Color("#d38c55"))
+			_draw_interior_prop(Vector2i(0,0),Rect2(470,575,260,165))
+			_draw_interior_prop(Vector2i(1,0),Rect2(500,285,200,125))
+			_draw_interior_prop(Vector2i(4,1),Rect2(155,390,170,145))
 		"store":
-			for x in [145,390,635,880]:
-				draw_rect(Rect2(x,300,48,300),Color("#543a2b"))
-				draw_rect(Rect2(x-8,294,64,14),Color("#d2aa70"))
-				for y in [340,410,480,550]:
-					draw_rect(Rect2(x+5,y,38,10),Color("#d8b66f"))
-					for j in range(3):
-						draw_circle(Vector2(x+12+j*12,y-8),6,[Color("#d66d4e"),Color("#7c9c65"),Color("#d7b56e")][j])
-			draw_rect(Rect2(440,650,320,58),Color("#76513b"))
-			draw_rect(Rect2(452,642,296,15),Color("#d1a66e"))
+			for x in [125,370,615,860]:
+				_draw_interior_prop(Vector2i(2,0),Rect2(x,285,90,330))
+			_draw_interior_prop(Vector2i(1,0),Rect2(405,610,390,120))
 		"forge":
-			draw_rect(Rect2(405,120,390,165),Color("#30373a"))
-			draw_rect(Rect2(430,145,340,120),Color("#494b49"))
-			draw_circle(Vector2(600,205),67,Color("#a94e2c"))
-			draw_circle(Vector2(600,205),48,Color("#e68a3d"))
-			draw_circle(Vector2(600,205),27,Color("#ffd477"))
-			draw_rect(Rect2(385,620,430,75),Color("#494b49"))
-			draw_rect(Rect2(450,590,300,40),Color("#73716b"))
-			draw_rect(Rect2(500,570,200,24),Color("#a6a39a"))
+			_draw_interior_prop(Vector2i(3,0),Rect2(385,105,430,245))
+			_draw_interior_prop(Vector2i(4,1),Rect2(380,550,440,180))
 		"herbal":
-			for i in range(8):
-				var x := 160+i*125
-				draw_line(Vector2(x,330),Vector2(x+8,430),Color("#527c4a"),5)
-				draw_circle(Vector2(x,325),15,Color("#d8a6bd"))
-				draw_circle(Vector2(x+12,345),8,Color("#e5c27d"))
-			draw_rect(Rect2(320,600,560,60),Color("#76513b"))
-			for i in range(7):
-				draw_rect(Rect2(350+i*72,575,30,25),Color("#c18c54"))
+			_draw_interior_prop(Vector2i(5,1),Rect2(210,210,780,330))
+			_draw_interior_prop(Vector2i(1,0),Rect2(300,570,600,130))
 		"school":
 			draw_rect(Rect2(350,140,500,130),Color("#31513e"))
 			draw_rect(Rect2(365,155,470,100),Color("#4e7656"))
 			for i in range(4):
-				draw_rect(Rect2(155+i*230,580,150,68),Color("#805638"))
-				draw_rect(Rect2(165+i*230,570,130,14),Color("#c18c54"))
-			draw_rect(Rect2(470,330,260,90),Color("#76513b"))
-			draw_rect(Rect2(490,345,220,60),Color("#e0c28d"))
+				_draw_interior_prop(Vector2i(6,1),Rect2(125+i*235,540,190,170))
+			_draw_interior_prop(Vector2i(1,0),Rect2(420,300,360,145))
 		"workshop":
-			for i in range(5):
-				draw_rect(Rect2(125+i*195,620,140,85),Color("#76513b"))
-				draw_rect(Rect2(135+i*195,610,120,14),Color("#c18c54"))
-			draw_rect(Rect2(340,150,520,115),Color("#543b2e"))
-			for i in range(6):
-				draw_line(Vector2(370+i*82,165),Vector2(370+i*82,250),Color("#b68a58"),5)
+			for i in range(3):
+				_draw_interior_prop(Vector2i(4,1),Rect2(105+i*340,560,270,180))
+			_draw_interior_prop(Vector2i(4,1),Rect2(320,125,560,230))
 		"hut":
-			draw_rect(Rect2(410,600,380,90),Color("#624b38"))
-			for i in range(6):
-				draw_line(Vector2(440+i*60,610),Vector2(440+i*60,680),Color("#b28c5e"),3)
-			draw_circle(Vector2(600,410),72,Color("#446c76"))
-			draw_circle(Vector2(600,410),54,Color("#83b7b2"))
-		"greenhouse":
-			for x in range(220,980,110):
-				draw_line(Vector2(x,190),Vector2(x,750),Color("#608c72"),6)
-			for y in [220,430,640]:
-				draw_line(Vector2(130,y),Vector2(1070,y),Color("#608c72"),5)
-		"mine":
-			for i in range(8):
-				var px := 140+i*130
-				draw_line(Vector2(px,180),Vector2(px+35,780),Color("#3a3b3d"),7)
-				draw_circle(Vector2(px+35,260+(i%3)*130),18,Color("#74716a"))
+			_draw_interior_prop(Vector2i(7,1),Rect2(390,520,420,210))
+
 	var labels := {"mine":"OLD MOUNTAIN MINE","farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT","greenhouse":"MEHRGAN GREENHOUSE"}
 	draw_rect(Rect2(370,88,460,34),Color("#382c26",0.82))
 	draw_string(ThemeDB.fallback_font,Vector2(390,112),str(labels.get(interior_id,"MEHRGAN VALLEY")),HORIZONTAL_ALIGNMENT_CENTER,420,18,Color("#fff0cf"))
@@ -1105,6 +1064,10 @@ func _draw_world() -> void:
 		if not Rect2(550,720,400,310).has_point(Vector2(px,py)):
 			draw_circle(Vector2(px,py),3,Color("#f4d28a"))
 			draw_circle(Vector2(px+4,py+2),2,Color("#d98285"))
+
+func _draw_interior_prop(cell: Vector2i, destination: Rect2) -> void:
+	var source := Rect2(cell.x * 256,cell.y * 256,256,256)
+	draw_texture_rect_region(INTERIOR_PROPS_ATLAS,destination,source)
 
 func _draw_ore_node(node: Dictionary) -> void:
 	var p: Vector2 = node.pos
