@@ -5,6 +5,8 @@ const WORLD := Vector2(2200, 1600)
 const SPEED := 190.0
 const FARMER_TEXTURE = preload("res://assets/sprites/farmer.svg")
 const VILLAGER_TEXTURE = preload("res://assets/sprites/villager.svg")
+const WORLD_TILES_TEXTURE = preload("res://assets/kenney/roguelikeSheet_transparent.png")
+const CHARACTER_TEXTURE = preload("res://assets/kenney/roguelikeChar_transparent.png")
 const CHICKEN_TEXTURE = preload("res://assets/sprites/chicken.svg")
 const COW_TEXTURE = preload("res://assets/sprites/cow.svg")
 const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
@@ -969,13 +971,12 @@ func _draw_world() -> void:
 	if interior_id != "":
 		_draw_interior()
 		return
-	draw_rect(Rect2(Vector2.ZERO,WORLD),Color("#719b62"))
-	# layered meadow texture
-	for x in range(0,int(WORLD.x),96):
-		for y in range(0,int(WORLD.y),96):
-			var seed_value := abs(hash(Vector2i(x,y))) % 100
-			if seed_value < 34:
-				draw_circle(Vector2(x+seed_value%50,y+(seed_value*3)%50),2.2,Color("#8fb477",0.55))
+	# Kenney CC0 pixel-art grass tiles replace the flat placeholder meadow.
+	var grass_cells := [Vector2i(9,28),Vector2i(10,28),Vector2i(9,29),Vector2i(10,29)]
+	for x in range(0,int(WORLD.x),64):
+		for y in range(0,int(WORLD.y),64):
+			var variant := abs(hash(Vector2i(x / 64,y / 64))) % grass_cells.size()
+			_draw_atlas_tile(Rect2(x,y,64,64),grass_cells[variant])
 	# paths
 	draw_rect(Rect2(0,690,WORLD.x,112),Color("#c6a879"))
 	draw_rect(Rect2(430,0,100,1200),Color("#c6a879"))
@@ -1129,9 +1130,26 @@ func _draw_crop(p: Vector2, plot: Dictionary) -> void:
 		if growth >= 2:
 			draw_circle(p+Vector2(0,-height-4),5,Color("#f0c86c"))
 
+func _draw_atlas_tile(destination: Rect2, cell: Vector2i) -> void:
+	var source := Rect2((cell.x - 1) * 17,(cell.y - 1) * 17,16,16)
+	draw_texture_rect_region(WORLD_TILES_TEXTURE,destination,source)
+
+func _draw_character_part(cell: Vector2i, destination: Rect2, tint: Color = Color.WHITE) -> void:
+	var source := Rect2((cell.x - 1) * 17,(cell.y - 1) * 17,16,16)
+	draw_texture_rect_region(CHARACTER_TEXTURE,destination,source,false,tint)
+
+func _draw_modular_character(position: Vector2, variant: int, size: Vector2) -> void:
+	var destination := Rect2(position - size * 0.5,size)
+	# Kenney's modular 16px character parts are layered into a complete villager.
+	_draw_character_part(Vector2i(1 + variant % 2,1 + variant % 4),destination)
+	_draw_character_part(Vector2i(7 + variant % 6,1 + (variant / 6) % 3),destination)
+	_draw_character_part(Vector2i(4,1 + variant % 4),destination)
+	_draw_character_part(Vector2i(5,1 + variant % 10),destination)
+	_draw_character_part(Vector2i(20 + variant % 8,1 + (variant / 8) % 8),destination)
+
 func _draw_player() -> void:
 	_draw_ellipse(player_pos+Vector2(0,20),Vector2(17,7),Color(0,0,0,0.25))
-	draw_texture_rect(FARMER_TEXTURE,Rect2(player_pos+Vector2(-24,-43),Vector2(48,72)),false)
+	_draw_modular_character(player_pos,0,Vector2(64,64))
 
 func _draw_foreground_details() -> void:
 	if interior_id != "":
@@ -1150,7 +1168,7 @@ func _draw_foreground_details() -> void:
 		var n: Dictionary = NPCS[i]
 		var p: Vector2 = n.pos
 		_draw_ellipse(p+Vector2(0,18),Vector2(14,5),Color(0,0,0,0.20))
-		draw_texture_rect(VILLAGER_TEXTURE,Rect2(p+Vector2(-20,-36),Vector2(40,60)),false,palette[i%palette.size()])
+		_draw_modular_character(p,i+1,Vector2(56,56))
 		draw_string(ThemeDB.fallback_font,p+Vector2(-27,-39),n.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
 	for a in animal_states:
 		var p: Vector2 = a.pos
