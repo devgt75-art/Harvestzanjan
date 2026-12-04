@@ -60,6 +60,8 @@ var resource_nodes := [
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0}
 var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
+var interior_id := ""
+var exterior_return_pos := Vector2(730,780)
 var hud: CanvasLayer
 var message := "Welcome home! Your grandfather's farm is yours now. Press E near things to interact."
 
@@ -143,6 +145,8 @@ func _handle_movement(delta: float) -> void:
 	if Input.is_key_pressed(KEY_4): _select_tool(3)
 
 func _walkable(p: Vector2) -> bool:
+	if interior_id != "":
+		return p.x >= 105 and p.x <= 1095 and p.y >= 105 and p.y <= 825
 	if p.x < 70 or p.y < 70 or p.x > WORLD.x-70 or p.y > WORLD.y-70:
 		return false
 	if Rect2(1510, 200, 190, 500).has_point(p):
@@ -180,7 +184,15 @@ func _move_touch(offset: Vector2) -> void:
 		$Camera2D.position = player_pos
 
 func _interact() -> void:
+	if interior_id != "":
+		_interior_interact()
+		return
 	var target := player_pos + facing * 58.0
+	var doors := [{"id":"farmhouse","pos":Vector2(678,710)},{"id":"store","pos":Vector2(437,410)},{"id":"forge","pos":Vector2(877,410)},{"id":"herbal","pos":Vector2(1302,500)},{"id":"school","pos":Vector2(673,950)},{"id":"workshop","pos":Vector2(1122,1200)},{"id":"hut","pos":Vector2(1635,980)}]
+	for door in doors:
+		if target.distance_to(door.pos) < 92:
+			_enter_building(str(door.id),door.pos)
+			return
 	var nearest_npc := -1
 	var best := 99999.0
 	for i in range(NPCS.size()):
@@ -217,6 +229,101 @@ func _interact() -> void:
 		_open_shipping_bin()
 		return
 	_use_tool(target)
+
+
+func _enter_building(id: String, door_pos: Vector2) -> void:
+	exterior_return_pos = door_pos + Vector2(0, 62)
+	interior_id = id
+	player_pos = Vector2(600, 720)
+	facing = Vector2.UP
+	$Camera2D.position = player_pos
+	_say("Entered %s. Explore the room and use the bottom doorway to leave." % id.capitalize())
+	queue_redraw()
+
+func _leave_building() -> void:
+	interior_id = ""
+	player_pos = exterior_return_pos
+	facing = Vector2.DOWN
+	$Camera2D.position = player_pos
+	_say("Back outside in Mehrgan Valley.")
+	queue_redraw()
+
+func _interior_interact() -> void:
+	if player_pos.distance_to(Vector2(600, 790)) < 125 or (player_pos.y > 730 and absf(player_pos.x-600) < 150):
+		_leave_building()
+		return
+	var details := {
+		"farmhouse":"A warm fireplace, a family table, and your grandfather's old journal.",
+		"store":"Shelves of seeds, jars, and seasonal goods. Mina keeps the valley supplied.",
+		"forge":"A glowing furnace and a heavy anvil. Reza can improve tools here.",
+		"herbal":"Bundles of dried herbs hang from the beams. Sara studies remedies here.",
+		"school":"A quiet classroom with old maps of Mehrgan Valley. Yasmin plans the community garden here.",
+		"workshop":"Timber, plans, and half-built furniture fill Farhad's workshop.",
+		"hut":"Fishing nets and river maps cover the walls. Omid knows every bend in the water."
+	}
+	_show_panel("Building interior",str(details.get(interior_id,"A quiet room."))+"\n\nMove to the bottom doorway and press E to leave.")
+
+func _draw_interior() -> void:
+	var wall := Color("#725344")
+	var floor := Color("#b58a61")
+	match interior_id:
+		"store": wall=Color("#8c684b"); floor=Color("#c5a477")
+		"forge": wall=Color("#4e5558"); floor=Color("#77756b")
+		"herbal": wall=Color("#8d8260"); floor=Color("#c9b88a")
+		"school": wall=Color("#8b674d"); floor=Color("#c2a17a")
+		"workshop": wall=Color("#75513e"); floor=Color("#aa805b")
+		"hut": wall=Color("#6b6654"); floor=Color("#b49a70")
+	draw_rect(Rect2(0,0,1200,900),wall)
+	draw_rect(Rect2(55,55,1090,790),floor)
+	for x in range(75,1130,64):
+		draw_line(Vector2(x,58),Vector2(x,842),Color("#8c674a",0.22),2)
+	for y in range(90,840,64):
+		draw_line(Vector2(58,y),Vector2(1142,y),Color("#8c674a",0.18),2)
+	draw_rect(Rect2(55,55,1090,26),wall.darkened(0.25))
+	draw_rect(Rect2(55,819,1090,26),wall.darkened(0.25))
+	draw_rect(Rect2(55,55,26,790),wall.darkened(0.25))
+	draw_rect(Rect2(1119,55,26,790),wall.darkened(0.25))
+	draw_rect(Rect2(145,70,150,18),Color("#9bc8c5"))
+	draw_rect(Rect2(905,70,150,18),Color("#9bc8c5"))
+	draw_rect(Rect2(360,285,480,260),Color("#8c6045"))
+	draw_rect(Rect2(375,300,450,230),Color("#c69a68"))
+	draw_rect(Rect2(125,155,250,95),Color("#76513b"))
+	draw_rect(Rect2(825,155,250,95),Color("#76513b"))
+	match interior_id:
+		"farmhouse":
+			draw_rect(Rect2(430,120,340,95),Color("#69452f"))
+			draw_rect(Rect2(450,135,300,65),Color("#b47b4d"))
+			draw_rect(Rect2(485,610,230,110),Color("#76513b"))
+		"store":
+			for x in [160,440,720,1000]:
+				draw_rect(Rect2(x,330,42,260),Color("#76513b"))
+				for y in [360,425,490,555]:
+					draw_rect(Rect2(x+5,y,32,12),Color("#d8b66f"))
+		"forge":
+			draw_rect(Rect2(410,120,380,150),Color("#353b3d"))
+			draw_circle(Vector2(600,195),62,Color("#df793b"))
+			draw_circle(Vector2(600,195),36,Color("#ffcf72"))
+			draw_rect(Rect2(400,620,400,80),Color("#4a4b49"))
+		"herbal":
+			for i in range(8):
+				var x := 170+i*120
+				draw_line(Vector2(x,330),Vector2(x+8,430),Color("#527c4a"),5)
+				draw_circle(Vector2(x,325),15,Color("#d8a6bd"))
+		"school":
+			for i in range(4):
+				draw_rect(Rect2(180+i*220,580,145,65),Color("#805638"))
+			draw_rect(Rect2(390,140,420,120),Color("#3d604c"))
+		"workshop":
+			for i in range(5):
+				draw_rect(Rect2(150+i*190,620,125,75),Color("#8a5d3d"))
+			draw_rect(Rect2(350,150,500,110),Color("#6a4b37"))
+		"hut":
+			draw_rect(Rect2(420,600,360,80),Color("#6b513c"))
+	var labels := {"farmhouse":"HOME • GRANDFATHER'S FARM","store":"MINA'S GENERAL STORE","forge":"REZA'S FORGE","herbal":"SARA'S HERBAL HOUSE","school":"OLD SCHOOL","workshop":"FARHAD'S WORKSHOP","hut":"OMID'S RIVERSIDE HUT"}
+	draw_string(ThemeDB.fallback_font,Vector2(390,105),str(labels.get(interior_id,"MEHRGAN VALLEY")),HORIZONTAL_ALIGNMENT_CENTER,420,18,Color("#fff0cf"))
+	draw_rect(Rect2(535,805,130,40),Color("#4c382b"))
+	draw_rect(Rect2(548,810,104,30),Color("#b98b5b"))
+	draw_string(ThemeDB.fallback_font,Vector2(570,800),"EXIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff0cf"))
 
 func _use_tool(target: Vector2) -> void:
 	var cell := Vector2i(roundi(target.x/64.0), roundi(target.y/64.0))
@@ -428,6 +535,9 @@ func _draw() -> void:
 	_draw_foreground_details()
 
 func _draw_world() -> void:
+	if interior_id != "":
+		_draw_interior()
+		return
 	draw_rect(Rect2(Vector2.ZERO,WORLD),Color("#719b62"))
 	# layered meadow texture
 	for x in range(0,int(WORLD.x),96):
@@ -537,6 +647,8 @@ func _draw_player() -> void:
 	draw_texture_rect(FARMER_TEXTURE,Rect2(player_pos+Vector2(-24,-43),Vector2(48,72)),false)
 
 func _draw_foreground_details() -> void:
+	if interior_id != "":
+		return
 	for node in resource_nodes:
 		var rp: Vector2 = node.pos
 		if node.kind == "Stone":
