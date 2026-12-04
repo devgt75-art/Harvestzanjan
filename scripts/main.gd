@@ -58,7 +58,7 @@ var resource_nodes := [
 	{"kind":"Herb","pos":Vector2(1650,530),"remaining":2}
 ]
 var friendship := {"Mina":0,"Reza":0,"Sara":0,"Omid":0,"Yasmin":0,"Farhad":0}
-var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false}
+var quest_flags := {"turnip_delivery":false,"bridge_wood":false,"garden_restore":false,"river_path_open":false}
 var active_panel := ""
 var hud: CanvasLayer
 var message := "Welcome home! Your grandfather's farm is yours now. Press E near things to interact."
@@ -149,6 +149,9 @@ func _walkable(p: Vector2) -> bool:
 		return false
 	if Rect2(100, 1120, 680, 170).has_point(p):
 		return false
+	if Rect2(1645, 390, 270, 920).has_point(p):
+		if not quest_flags.river_path_open or not Rect2(1615, 660, 320, 95).has_point(p):
+			return false
 	return true
 
 func _select_crop(crop: String) -> void:
@@ -172,6 +175,12 @@ func _on_hud_action(action: String) -> void:
 	if action in ["up","down","left","right"]:
 		player_pos.x = clampf(player_pos.x,70,WORLD.x-70)
 		player_pos.y = clampf(player_pos.y,70,WORLD.y-70)
+		$Camera2D.position = player_pos
+
+func _move_touch(offset: Vector2) -> void:
+	var next := player_pos + offset
+	if _walkable(next):
+		player_pos = next
 		$Camera2D.position = player_pos
 
 func _interact() -> void:
@@ -265,7 +274,7 @@ func _talk_to_npc(index: int) -> void:
 		extra = "\n\n[Quest] " + n.quest + "\nProgress: %d / 3 turnips" % int(inventory.get("Turnip",0))
 		if int(inventory.get("Turnip",0)) >= 3:
 			inventory["Turnip"] -= 3
-			inventory["Seeds"] += 12
+			inventory["Turnip Seeds"] = int(inventory.get("Turnip Seeds",0)) + 12
 			quest_flags.turnip_delivery = true
 			gold += 100
 			extra += "\n\n[Completed] Mina gave you 12 seeds and 100 gold!"
@@ -274,8 +283,23 @@ func _talk_to_npc(index: int) -> void:
 		if int(inventory.get("Wood",0)) >= 10:
 			inventory["Wood"] -= 10
 			quest_flags.bridge_wood = true
+			quest_flags.river_path_open = true
 			gold += 250
-			extra += "\n\n[Completed] The bridge is repaired! Reward: 250 gold."
+			extra += "\n\n[Completed] The bridge is repaired! The eastern riverbank is now accessible. Reward: 250 gold."
+	elif name == "Yasmin" and not quest_flags.garden_restore:
+		var harvest_total := int(inventory.get("Turnip",0)) + int(inventory.get("Potato",0)) + int(inventory.get("Tomato",0)) + int(inventory.get("Pumpkin",0))
+		extra = "\n\n[Main Story] " + n.quest + "\nGarden supplies: %d / 5 crops, %d / 5 wood" % [harvest_total,int(inventory.get("Wood",0))]
+		if harvest_total >= 5 and int(inventory.get("Wood",0)) >= 5:
+			var needed := 5
+			for crop in ["Turnip","Potato","Tomato","Pumpkin"]:
+				var take := mini(needed,int(inventory.get(crop,0)))
+				inventory[crop] = int(inventory.get(crop,0))-take
+				needed -= take
+			inventory["Wood"] = int(inventory.get("Wood",0))-5
+			quest_flags.garden_restore = true
+			gold += 200
+			inventory["Turnip Seeds"] = int(inventory.get("Turnip Seeds",0))+4
+			extra += "\n\n[Chapter complete] The community garden is restored! Reward: 200 gold and 4 turnip seeds."
 	else:
 		extra = "\n\n[Village request] " + str(n.quest)
 		extra += "\nFriendship: %d hearts" % int(friendship[name])
@@ -386,7 +410,7 @@ func _open_inventory() -> void:
 	var body := "[b]BACKPACK[/b]\nSelected crop: %s (keys 5–8)\n" % selected_crop
 	for item in inventory:
 		body += "%s  ×  %d\n" % [item, int(inventory[item])]
-	body += "\n[b]QUEST JOURNAL[/b]\n• Mina: Deliver 3 turnips — %s\n• Farhad: Gather 10 wood — %s\n• Yasmin: Restore the community garden — %s" % ["Complete" if quest_flags.turnip_delivery else "In progress","Complete" if quest_flags.bridge_wood else "In progress","Complete" if quest_flags.garden_restore else "In progress"]
+	body += "\n[b]STORY JOURNAL[/b]\n• Mina: Deliver 3 turnips — %s\n• Yasmin: Restore garden (5 crops + 5 wood) — %s\n• Farhad: Repair bridge (10 wood) — %s\n• Eastern riverbank — %s" % ["Complete" if quest_flags.turnip_delivery else "In progress","Complete" if quest_flags.garden_restore else "In progress","Complete" if quest_flags.bridge_wood else "In progress","Unlocked" if quest_flags.river_path_open else "Blocked"]
 	_show_panel("Backpack & Journal",body)
 
 func _open_pause() -> void:
@@ -451,6 +475,7 @@ func _draw_world() -> void:
 	for i in range(18):
 		var yy := float(i)*85+25
 		draw_line(Vector2(1690,yy),Vector2(1800,yy+22),Color("#9bd3d0",0.55),3)
+	_draw_river_bridge()
 	# fences and orchard
 	for x in range(1260,1580,48):
 		draw_rect(Rect2(x,760,8,90),Color("#745038"))
@@ -552,6 +577,25 @@ func _draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_circle(Vector2.ZERO,1,color)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
+func _draw_river_bridge() -> void:
+	var bridge_color := Color("#9b7049") if quest_flags.river_path_open else Color("#67503d")
+	draw_rect(Rect2(1610,670,340,78),Color("#493b30",0.45))
+	for i in range(10):
+		var x := 1618 + i*35
+		if not quest_flags.river_path_open and i in [3,4,5,6]:
+			continue
+		draw_rect(Rect2(x,674,29,69),bridge_color)
+		draw_line(Vector2(x+2,685),Vector2(x+26,685),Color("#c59b6b",0.65),2)
+		draw_line(Vector2(x+2,731),Vector2(x+26,731),Color("#5e422f"),2)
+	for y in [666,750]:
+		draw_line(Vector2(1618,y),Vector2(1940,y),Color("#694a32"),7)
+	for x in range(1625,1940,48):
+		draw_rect(Rect2(x, y if false else 660, 8, 18),Color("#694a32"))
+	if not quest_flags.river_path_open:
+		draw_string(ThemeDB.fallback_font,Vector2(1690,650),"BRIDGE CLOSED • 10 WOOD",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
+	else:
+		draw_string(ThemeDB.fallback_font,Vector2(1710,650),"EASTERN TRAIL OPEN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0cf"))
+
 func _save_game() -> void:
 	var data := {"player_pos":[player_pos.x,player_pos.y],"day":day,"season":season_index,"hour":hour,"gold":gold,"energy":energy,"weather":weather,"inventory":inventory,"plots":plots,"friendship":friendship,"quest_flags":quest_flags}
 	var f := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
@@ -576,5 +620,7 @@ func _load_game() -> void:
 	inventory = parsed.get("inventory",inventory)
 	plots = parsed.get("plots",{})
 	friendship = parsed.get("friendship",friendship)
-	quest_flags = parsed.get("quest_flags",quest_flags)
+	var loaded_flags: Dictionary = parsed.get("quest_flags",{})
+	for flag in quest_flags.keys():
+		quest_flags[flag] = bool(loaded_flags.get(flag,quest_flags[flag]))
 	if has_node("Camera2D"): $Camera2D.position = player_pos
