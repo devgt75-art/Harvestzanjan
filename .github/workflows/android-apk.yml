@@ -48,6 +48,8 @@ jobs:
             -o /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk\"|" export_presets.cfg
+          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk\"|" export_presets.cfg
 
       - name: Configure Godot Android SDK paths
         shell: bash
